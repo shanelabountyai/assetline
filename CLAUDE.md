@@ -1,0 +1,23 @@
+# CLAUDE.md — assetline
+
+assetline is a **Content Supply Chain Board** (brief → production → review rounds → publish) for an in-house marketing creative/content team. Portfolio build for Shane LaBounty. Synthetic data only.
+
+## Read first
+1. `NEXT.md` — where things stand and what is next.
+2. `docs/assetline/PRD.md` — scope, rules (§6), worked examples (§7), Decisions for Shane (§14).
+3. `docs/assetline/DECISIONS.md` — every call made so far (D-001…).
+4. `docs/assetline/IMPLEMENTATION_PLAN.md` and `docs/assetline/PHASE-1-PLAN.md`.
+
+## Facts
+- Port: **9600** (not yet applied — Phase 0 pending).
+- Template: `shanelabountyai/saas-foundation` tag v1.7.0 (commit 4938406), tree copy via `git archive`, no shared history. Remove `billing`; keep `notifications`, `sso`, `apikeys` unwired.
+- Engines: `src/assetline/engine/` — pure, zero runtime deps, as-of date always passed in.
+- Tests: `node --test 'src/assetline/__tests__/*.test.ts'`.
+
+## Hard rules
+- Never commit to or push `main`. Never force-push. Never merge. Draft PRs only.
+- No deploys, hosting projects, env vars or secrets. `.env` and `.env*.local` stay ignored.
+- No live external writes; no live model calls (fake model + template fallback only).
+- Never delete, skip or weaken a test. Golden fixtures are derived by hand from the PRD.
+- Honesty: no invented statistics, benchmarks or testimonials. Comparable tools (Adobe Workfront, Adobe GenStudio, Asana, Monday.com, Jira) are named only as comparable tools — no parity claims, no integrations.
+- Every judgment call gets a numbered D-row in `docs/assetline/DECISIONS.md`.
