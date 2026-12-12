@@ -1,0 +1,27 @@
+name: assetline-engine
+
+on:
+  pull_request:
+  push:
+    branches: [kickoff, phase-1]
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node version
+        run: node --version
+      - name: Engine tests (node --test)
+        run: node --test 'src/assetline/__tests__/*.test.ts'
+      - name: Install typecheck tools (dev only, not committed)
+        run: npm i --no-save --no-audit --no-fund --prefix src/assetline typescript@5.8.3 @types/node@22.15.3
+      - name: Typecheck (tsc --noEmit, strict)
+        run: src/assetline/node_modules/.bin/tsc -p src/assetline/tsconfig.json
