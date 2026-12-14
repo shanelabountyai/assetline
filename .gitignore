@@ -1,0 +1,12 @@
+# secrets — never commit
+.env
+.env*.local
+
+# dependencies / build output
+node_modules/
+src/assetline/node_modules/
+.next/
+dist/
+coverage/
+*.log
+.DS_Store
