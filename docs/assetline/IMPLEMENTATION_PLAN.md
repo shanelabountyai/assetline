@@ -9,7 +9,7 @@ Source of truth for scope: [PRD.md](./PRD.md). Decisions: [DECISIONS.md](./DECIS
 - `phase-1` — cut from `kickoff`; pure engines + golden fixtures + tests. PR #2 → `kickoff`, draft.
 - Later phases: `phase-N` cut from the previous phase branch; one draft PR each. Never force-push, never merge from an agent run.
 
-## Phase 0 — Template clone (BLOCKED this run, D-002)
+## Phase 0 — Template clone (done 2026-12-15 on `phase-0`, D-017 to D-025; was blocked in the kickoff run, D-002)
 
 Recipe to run once `shanelabountyai/saas-foundation` is in the task's repositories:
 
