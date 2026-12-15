@@ -6,13 +6,14 @@ assetline is a **Content Supply Chain Board** (brief → production → review r
 1. `NEXT.md` — where things stand and what is next.
 2. `docs/assetline/PRD.md` — scope, rules (§6), worked examples (§7), Decisions for Shane (§14).
 3. `docs/assetline/DECISIONS.md` — every call made so far (D-001…).
-4. `docs/assetline/IMPLEMENTATION_PLAN.md` and `docs/assetline/PHASE-1-PLAN.md`.
+4. `docs/assetline/IMPLEMENTATION_PLAN.md`, `docs/assetline/PHASE-1-PLAN.md` and, from Phase 2, `docs/assetline/PHASE-2-PLAN.md`.
 
 ## Facts
-- Port: **9600** (not yet applied — Phase 0 pending).
+- Port: **9600** (applied by `npm run new-project -- assetline 9600` in Phase 0, D-017).
 - Template: `shanelabountyai/saas-foundation` tag v1.7.0 (commit 4938406), tree copy via `git archive`, no shared history. Remove `billing`; keep `notifications`, `sso`, `apikeys` unwired.
 - Engines: `src/assetline/engine/` — pure, zero runtime deps, as-of date always passed in.
-- Tests: `node --test 'src/assetline/__tests__/*.test.ts'`.
+- Tests: `node --test 'src/assetline/__tests__/*.test.ts'` (engines); template gate: `npm ci`, `npm run lint`, `typecheck`, `test`, `build`, `foundation:drift`.
+- Template-owned paths (`src/core/**`, `src/modules/**`, `prisma/schema/core.prisma` except `// app` back-relation lines, template migrations, `tests/invariants/**`, `scripts/foundation-*.ts`, `FOUNDATION_VERSION`, the template's security routes) are never edited; `npm run foundation:drift` must pass.
 
 ## Hard rules
 - Never commit to or push `main`. Never force-push. Never merge. Draft PRs only.
