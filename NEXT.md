@@ -1,5 +1,16 @@
 # NEXT — assetline
 
+## 2026-12-15 — Independent pre-merge review of PRs #3 and #4 (scheduled run, branch `phase-2`)
+
+PR #3 (Phase 0) and #2 (Phase 1) were merged into `main` by Shane at 21:53 UTC while this review ran; PR #4 now targets `main` and is ready for review. Review comments on #3 and #4 hold the findings. Fixes are new commits on `phase-2` (D-065 to D-071; numbered after `phase-3`'s D-064):
+- `seed:assetline` refuses any non-local database (D-065); `.gitignore` `.env*.local` restored (D-066); CI `migrate diff` step now fails on an assetline table (D-067); store refuses stage/event drift (D-068); org-delete cascade test (D-069); D-042 wording (D-070).
+- Left for Shane (D-071): cross-org parent references not stopped by the database; D-028; seed re-run drift; derived-name regex.
+- Gate (local, PG 16.15, psql migration stand-in of D-022): see PR #4 review comment.
+
+**You:**
+- You: decide D-071 (1) — composite `(orgId, id)` foreign keys or a trigger — before merging PR #4; the migration is still unmerged, so it can change in place.
+- You: `phase-3` will conflict with `phase-2` on `NEXT.md` and `DECISIONS.md` (both append at the top/end); keep both sides.
+
 ## 2026-12-15 — Phase 2: schema and seed (unattended run, branch `phase-2`)
 
 **Built** (plan: `docs/assetline/PHASE-2-PLAN.md`; decisions D-026 to D-040)
