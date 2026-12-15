@@ -21,7 +21,7 @@
 | `npm run foundation:check-modules` | not run | no `rsync` in this session; CI job `modules-removed` runs it |
 | Playwright e2e | not run | browsers not installed here; CI job `ci (off)` runs it |
 
-CI on draft PR #3 (head `306ab32`): `ci (off)` success, `modules-removed` success.
+CI on draft PR #3: heads `306ab32` and `01338a0` (review fixes) both green — `ci (off)` success (lint, typecheck, `prisma migrate deploy` on Postgres 17, vitest 43 files / 385 passed / 20 skipped, Playwright 13 passed), `modules-removed` success.
 
 **Not verified**
 - `prisma migrate deploy` on Postgres 17 and Playwright e2e locally (CI runs both).
