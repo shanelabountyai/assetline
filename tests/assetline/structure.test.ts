@@ -46,3 +46,25 @@ describe('assetline schema', () => {
     expect(migrationSql).toMatch(/CREATE TRIGGER "StageEvent_append_only"\s+BEFORE UPDATE OR DELETE ON "StageEvent"/);
   });
 });
+
+// PHASE-3-PLAN step 3.8 (D-055): the assetline pages show what the engines compute. No date arithmetic, clock read or
+// holiday list in a page or form; business days come from @/assetline/engine, and counted dates from
+// src/app/assetline/explain.ts, which a test ties to the engine's ages.
+const PAGES = 'src/app/o/[org]/assetline';
+const pageFiles = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? pageFiles(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+const DATE_MATH = /\bnew Date\b|\bDate\.(?:UTC|now|parse)\b|\bget(?:UTC)?(?:Day|Date|Month|FullYear)\(|\bholidays\b|86_?400_?000/;
+
+describe('assetline pages (Phase 3)', () => {
+  it('do no date arithmetic of their own', () => {
+    const files = pageFiles(PAGES);
+    expect(files.length).toBeGreaterThanOrEqual(6);
+    expect(files.filter((f) => DATE_MATH.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
+
+  it('the check catches date arithmetic (control)', () => {
+    expect(DATE_MATH.test('const d = new Date(x); d.getUTCDay();')).toBe(true);
+    expect(DATE_MATH.test('const ms = 86_400_000;')).toBe(true);
+    expect(DATE_MATH.test('stageAge(e.on, end)')).toBe(false);
+  });
+});

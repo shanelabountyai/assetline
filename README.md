@@ -11,7 +11,7 @@ A **Content Supply Chain Board** for an in-house marketing creative/content team
 - **No statistics, benchmarks or testimonials.** SLA values are illustrative defaults, not industry benchmarks.
 - **AI assist is off by default** and, when on, uses a fake model with a deterministic template fallback. No live model calls.
 - **Not deployed.** No hosting project, domain, environment values or secrets exist for assetline.
-- **Status:** PRD, pure rule engines with tests, the saas-foundation v1.7.0 app shell (`billing` removed), and assetline's database schema with a synthetic demo seed (branch `phase-2`) exist. UI and the AI assist are later phases.
+- **Status:** PRD, pure rule engines with tests, the saas-foundation v1.7.0 app shell (`billing` removed), assetline's database schema with a synthetic demo seed (branch `phase-2`), and the intake form, board and item detail (branch `phase-3`) exist. Bottleneck views and the AI assist are Phase 4.
 
 ## Where to look
 
@@ -32,7 +32,7 @@ node --test 'src/assetline/__tests__/*.test.ts'   # Node >= 22.18
 npm ci
 npm run lint && npm run typecheck && npm test && npm run build
 npm run foundation:drift          # template-owned paths unchanged except the billing removal
-npm run db:setup && npm run seed:assetline && npm run dev   # local Postgres 17; http://localhost:9600/demo
+npm run db:setup && npm run seed:assetline && npm run dev   # local Postgres 17; http://localhost:9600/demo, then /o/acme/assetline?asOf=2027-01-14
                                                             # seed:assetline runs seed:demo first, then PRD §7 board E
 ```
 

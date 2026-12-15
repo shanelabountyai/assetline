@@ -2,14 +2,65 @@
 
 ## 2026-12-15 — Independent pre-merge review of PRs #3 and #4 (scheduled run, branch `phase-2`)
 
-PR #3 (Phase 0) and #2 (Phase 1) were merged into `main` by Shane at 21:53 UTC while this review ran; PR #4 now targets `main` and is ready for review. Review comments on #3 and #4 hold the findings. Fixes are new commits on `phase-2` (D-065 to D-071; numbered after `phase-3`'s D-064):
-- `seed:assetline` refuses any non-local database (D-065); `.gitignore` `.env*.local` restored (D-066); CI `migrate diff` step now fails on an assetline table (D-067); store refuses stage/event drift (D-068); org-delete cascade test (D-069); D-042 wording (D-070).
-- Left for Shane (D-071): cross-org parent references not stopped by the database; D-028; seed re-run drift; derived-name regex.
-- Gate (local, PG 16.15, psql migration stand-in of D-022): see PR #4 review comment.
+**State changed while this ran:** Shane merged #2 and #3 at 21:53 UTC, #4 (at `418d8bb`) and #5 shortly after. The review fixes below were pushed to `phase-2` after #4 merged, so **they are in no open PR**; `origin/main` is merged into `phase-2` (conflicts only in this file and DECISIONS.md, both sides kept). Review comments on #3 and #4 hold the findings (D-065 to D-072; numbered after Phase 3's D-064).
+- Fixed on `phase-2`: `seed:assetline` refuses any non-local database (D-065); `.gitignore` `.env*.local` restored (D-066); CI `migrate diff` step fails on an assetline table (D-067); store refuses stage/event drift (D-068); org-delete cascade test (D-069); D-042 wording (D-070).
+- Left for Shane (D-071, D-072): the database does not stop a child row pointing at another org's `Item`/`Person` (now needs a new migration); D-028; seed re-run drift; derived-name regex.
+- `main` was red on `c89fc57` (after #2 + #3, before #4): `npm run typecheck` TS5097/TS2532 in `src/assetline/**`, and `foundation:check-modules`. Green again from `4424280` (#4 brings D-027/D-028).
+- Local gate on `phase-2` with main merged: see the PR #4 review comment.
 
 **You:**
-- You: decide D-071 (1) — composite `(orgId, id)` foreign keys or a trigger — before merging PR #4; the migration is still unmerged, so it can change in place.
-- You: `phase-3` will conflict with `phase-2` on `NEXT.md` and `DECISIONS.md` (both append at the top/end); keep both sides.
+- You: open a pull request `phase-2` → `main` for the review fixes (this run opens no PR). CI runs only on pull requests and `main`, so the fixes have not run in CI.
+- You: decide D-071 (1): composite `(orgId, id)` foreign keys (new migration) or a trigger, or accept the template's app-layer `ref()` check.
+
+## 2026-12-15 — Phase 3: intake form, board, item detail (unattended run, branch `phase-3`, draft PR #5 → `phase-2`)
+
+**No new migration** (D-061). Plan: `docs/assetline/PHASE-3-PLAN.md` (with the design brief); decisions D-045 to D-064.
+
+**Built**
+- Routes under `/o/[org]/assetline`: the **board** (grouped by stage; age in business days with the counted dates on hover and for screen readers; SLA status as a word, `On track` / `Due today` / `Breached +N`; decided review rounds; closed items), **New request** (intake with live R12 completeness and R9 lead time from the Phase 1 engines, using the server's today), and **item detail** (current clock with every counted date, due date and status; brief with "N of 7 fields"; lead time at intake; review rounds with R8 counts; append-only stage history with the business days each stage took; cycle time and late-by once published; the moves the engine allows the viewer). `?asOf=YYYY-MM-DD` views any date; writes are always dated today (D-049, D-050).
+- Server actions `submitIntake`, `updateBrief`, `moveItem` (template `orgAction`; product role from the org's `Person` with the signed-in email, D-047; every row id found in the caller's org first; the engine's `canTransition` decides each move, D-053; audit events in the same transaction).
+- `src/app/assetline/explain.ts` (counted dates and words from engine primitives), store reads and writes, `src/app/assetline.css`, org nav "Board" link. Demo seed: Rosa M. / Imani K. / Dev P. are the `owner` / `admin` / `member` demo sign-ins (D-048).
+- Dev dependency `@axe-core/playwright` 4.14.1 (D-057).
+
+**Exit criteria (PHASE-3-PLAN) — evidence**
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | Gate green | local table below; CI on PR #5 |
+| 2 | Each action: allowed path, refusals, cross-org refusal; INV harness | `tests/integration/assetline-actions.test.ts` 14 tests (3 cross-org: one per action); `inv-01-04-22-actions` passes over the 3 new actions |
+| 3 | Board reproduces golden E | `assetline-store.test.ts` (through `boardView`) and `e2e/assetline.spec.ts` (totals + each item's age and status word on the page) |
+| 4 | Counted dates behind every age, tied to the engine | `tests/assetline/explain.test.ts` (count = golden age for all 9 E and 9 B examples) |
+| 5 | 390 px light + dark, no sideways scroll, axe | `e2e/assetline.spec.ts`: 3 pages × 2 schemes, axe **0 violations** (local and CI) |
+| 6 | Engines, goldens, migrations unchanged | `git diff origin/phase-2 -- src/assetline prisma` empty |
+
+**Gate (local, Node 22.23.5, PostgreSQL 16.15 via the psql stand-in of D-022)** — before = `phase-2` `9878fb1`, after = `0d7d76c`
+| Command | Before | After |
+|---|---|---|
+| `npm ci` | exit 1: `prisma generate` 403 (`binaries.prisma.sh`); client generated with the local stub (D-022) | same |
+| `npm run lint` | 0 (0 errors, 1 template warning) | 0 (same warning) |
+| `npm run typecheck` | 0 | 0 |
+| `npx vitest run` (RLS off) | 0: 45 files, 397 passed, 26 skipped | 0: 48 files, 426 passed, 26 skipped |
+| `npx vitest run` (RLS enforce, `app_rw`) | not re-run (Phase 2: 422 passed, 1 skipped) | 0: 48 files, 451 passed, 1 skipped |
+| `npm run build` | 0 | 0 |
+| `npm run foundation:drift` | clean | clean (modules removed: billing) |
+| `node --test 'src/assetline/__tests__/*.test.ts'` | 64/64 | 64/64 |
+| `npx playwright test` (Chromium 158 from the session) | not run at base | 0: 18 passed (13 template + 5 assetline) |
+
+CI on PR #5 head `86ffdaf`: `ci (off)` success (vitest 48 files / 421 passed / 26 skipped; Playwright 18 passed; `migrate diff` prints only the expected billing DROPs), `modules-removed` success, `engine` success. Later heads: see the PR.
+
+**Reviewer:** fresh agent, tenancy first: **0 MUST-FIX**, 7 SHOULD-FIX (6 fixed in D-064 with 5 tests; #7 was this NEXT.md), 13 NITs (5 fixed, the rest listed in the PR).
+
+**Not verified**
+- Postgres 17 locally (16.15 here; CI uses 17). The RLS enforce leg is not in this repo's CI (repo variable `RLS_ENFORCE` unset); it passed locally.
+- A screen reader or a manual keyboard walk-through: the axe scan is a scan, not an audit.
+
+**Open (defaults in force; PHASE-3-PLAN open questions 1–5)**
+- As-of in the address vs a stored per-org date; moves before the stage entry refused (so the seeded January 2027 items can't be moved before 2027-01-14); who submits; demo sign-ins as people; rush request not stored.
+
+**You:**
+- You: merge order is #2 → #3 (Phase 0) → #4 (Phase 2, migrations: yours) → #5 (this, after #4).
+- You: try it on a laptop: `npm run db:setup && npm run seed:assetline && npm run dev`, sign in at `/demo` as `owner@acme.demo.test` (Rosa M., ops lead), open `/o/acme/assetline?asOf=2027-01-14`.
+- You: decide PHASE-3-PLAN open questions 1–5 (defaults stand otherwise) and the Phase 2 ones still open (D-028).
+- You: set the repo variable `RLS_ENFORCE=1` if CI should run the RLS enforce leg.
 
 ## 2026-12-15 — Phase 2: schema and seed (unattended run, branch `phase-2`)
 
