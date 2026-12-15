@@ -30,7 +30,7 @@ See [PHASE-1-PLAN.md](./PHASE-1-PLAN.md). No database writes, no migrations, no 
 
 Prisma models from PRD §5 (`Item`, `Brief`, `ReviewRound`, `ReviewComment`, `StageEvent`), synthetic seed reproducing the PRD §7 E board, migrations reviewed by Shane before any deploy.
 
-## Phase 3 — Intake form, board, item detail
+## Phase 3 — Intake form, board, item detail (built 2026-12-15 on `phase-3`; plan [PHASE-3-PLAN.md](./PHASE-3-PLAN.md), D-045 to D-064)
 
 Intake form with live lead-time (R9) and completeness (R12) results; board grouped by stage with SLA status words; item detail with stage history and the counted dates behind each age (design rule 3).
 

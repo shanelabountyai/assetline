@@ -14,10 +14,10 @@ export type Role = 'requester' | 'producer' | 'reviewer' | 'ops_lead';
 export type Stage = 'brief' | 'production' | 'review' | 'publish';
 
 export const PEOPLE: readonly { key: string; name: string; email: string; role: Role }[] = [
-  { key: 'rosa', name: 'Rosa M.', email: 'rosa.m@example.com', role: 'ops_lead' }, // illustrative
-  { key: 'dev', name: 'Dev P.', email: 'dev.p@example.com', role: 'producer' }, // illustrative
+  { key: 'rosa', name: 'Rosa M.', email: 'owner@acme.demo.test', role: 'ops_lead' }, // illustrative; the demo owner sign-in (D-048)
+  { key: 'dev', name: 'Dev P.', email: 'member@acme.demo.test', role: 'producer' }, // illustrative; the demo member sign-in (D-048)
   { key: 'lena', name: 'Lena S.', email: 'lena.s@example.com', role: 'requester' }, // illustrative
-  { key: 'imani', name: 'Imani K.', email: 'imani.k@example.com', role: 'reviewer' }, // PRD §7 E
+  { key: 'imani', name: 'Imani K.', email: 'admin@acme.demo.test', role: 'reviewer' }, // PRD §7 E; the demo admin sign-in (D-048)
   { key: 'theo', name: 'Theo B.', email: 'theo.b@example.com', role: 'reviewer' }, // PRD §7 E
 ];
 
