@@ -25,7 +25,7 @@
 | Mutation checks: AL-106 review entry Jan 7 → Jan 8; store reading `Item.priority` | — | board-E test and R14 test each fail as they should (both restored) |
 | `prisma migrate deploy` / `migrate diff` | not run | schema engine blocked here (D-022); CI runs both on Postgres 17 |
 
-CI: CI_RESULTS_PHASE2
+CI on draft PR #4, head `97e29ec`: `ci (off)` success — `prisma migrate deploy` applied `20261215000000_assetline_init` on Postgres 17; the printed `migrate diff` (migrated DB → schema) lists only `DROP` of `BillingAccount` and `StripeEvent` (expected, D-019) and nothing for the six assetline tables; vitest 45 files / 397 passed / 26 skipped; Playwright 13 passed. `modules-removed` success. `engine` (node --test + engine tsc) success.
 
 **Reviewer findings:** fresh agent, 0 MUST-FIX; SHOULD-FIX 1, 2, 4, 5 fixed (D-043), 3 (placeholders) filled; NITs listed in PR #4.
 
@@ -60,7 +60,7 @@ CI: CI_RESULTS_PHASE2
 | `npm run foundation:check-modules` | not run | no `rsync` in this session; CI job `modules-removed` runs it |
 | Playwright e2e | not run | browsers not installed here; CI job `ci (off)` runs it |
 
-CI on draft PR #3 (head `306ab32`): `ci (off)` success, `modules-removed` success.
+CI on draft PR #3: heads `306ab32` and `01338a0` (review fixes) both green — `ci (off)` success (lint, typecheck, `prisma migrate deploy` on Postgres 17, vitest 43 files / 385 passed / 20 skipped, Playwright 13 passed), `modules-removed` success.
 
 **Not verified**
 - `prisma migrate deploy` on Postgres 17 and Playwright e2e locally (CI runs both).
