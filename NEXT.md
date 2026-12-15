@@ -53,7 +53,7 @@ CI: CI_RESULTS_PHASE2
 | `npm run lint` | 0 | 0 errors, 1 warning (template's `src/app/org-hooks.ts` unused `orgId`) |
 | `npm run typecheck` | 0 | — |
 | `prisma migrate deploy` | 1 | `Schema engine error` (stub engine); stand-in: 21 migrations applied with `psql` on PostgreSQL 16.15 |
-| `npx vitest run` (CI env names, local PG 16) | 0 | 43 files passed; 385 tests passed, 20 skipped |
+| `npx vitest run` (what `npm test` runs, with CI's env names instead of `.env.test`; local PG 16) | 0 | 43 files passed; 385 tests passed, 20 skipped (the template's RLS enforce-leg cases, which skip unless `RLS_MODE=enforce`) |
 | `npm run build` | 0 | Next.js production build |
 | `npm run foundation:drift` | 0 | `clean against v1.7.0 (modules removed: billing)` |
 | `git ls-files \| grep -iE "\.env\|secret\|credential\|\.pem$\|\.key$"` | — | `.env.example`, `src/core/auth/secret-box.ts`, `tests/invariants/inv-10-11-16-cron-secrets.test.ts` (template source only) |
@@ -67,7 +67,7 @@ CI on draft PR #3 (head `306ab32`): `ci (off)` success, `modules-removed` succes
 - The port table in `~/.claude/CLAUDE.md` (not readable from the cloud).
 
 **You:**
-- You: retarget PR #2 (`phase-1`, base `kickoff`, already merged) to `main`.
+- You: retarget PR #2 (`phase-1`; its base `kickoff` was already merged into `main` by PR #1) to `main`.
 - You: review the Phase 0 PR; merge order is #2 (phase-1) → Phase 0 → Phase 2.
 - You: add `assetline → 9600` to the port table in `~/.claude/CLAUDE.md`.
 - You: add assetline's row to the template's `CLONES.md` (in saas-foundation, not here; D-023).
