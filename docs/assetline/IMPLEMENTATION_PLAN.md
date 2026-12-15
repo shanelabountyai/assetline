@@ -26,7 +26,7 @@ Recipe to run once `shanelabountyai/saas-foundation` is in the task's repositori
 
 See [PHASE-1-PLAN.md](./PHASE-1-PLAN.md). No database writes, no migrations, no UI.
 
-## Phase 2 — Schema and seed
+## Phase 2 — Schema and seed (built 2026-12-15 on `phase-2`; plan [PHASE-2-PLAN.md](./PHASE-2-PLAN.md), D-026 to D-040)
 
 Prisma models from PRD §5 (`Item`, `Brief`, `ReviewRound`, `ReviewComment`, `StageEvent`), synthetic seed reproducing the PRD §7 E board, migrations reviewed by Shane before any deploy.
 
