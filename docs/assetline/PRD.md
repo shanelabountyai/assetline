@@ -295,7 +295,7 @@ A fresh sub-agent that saw only this PRD recomputed all 50 examples and the §6.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Tree copy of saas-foundation v1.7.0, `new-project assetline 9600`, remove `billing`, keep notifications/sso/apikeys unwired | **Blocked this run** (template not in session scope — D-002) |
+| 0 | Tree copy of saas-foundation v1.7.0, `new-project assetline 9600`, remove `billing`, keep notifications/sso/apikeys unwired | **Blocked in the kickoff run** (D-002); done 2026-12-15 on branch `phase-0` (D-017 to D-025) |
 | 1 | Pure engines + golden fixtures + tests | **This run** (template-independent — D-005) |
 | 2 | Schema + migrations + seed (synthetic) | Not started |
 | 3 | Intake form, board, item detail | Not started |

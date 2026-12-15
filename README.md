@@ -1,5 +1,7 @@
 # assetline
 
+> Cloned from saas-foundation v1.7.0. Port 9600. Upgrade with `npm run foundation:status`; template-owned paths are listed in the template's plan §3.2.
+
 A **Content Supply Chain Board** for an in-house marketing creative/content team: every request from **brief → production → review rounds → publish**, aged in **business days** against a **per-stage SLA**, with **revision-round counts**, a **bottleneck view by stage and reviewer**, and a **request intake form** that checks brief completeness and lead time.
 
 ## Scope honesty
@@ -8,7 +10,8 @@ A **Content Supply Chain Board** for an in-house marketing creative/content team
 - **No real integrations.** assetline does not connect to Adobe Workfront, Adobe GenStudio, Asana, Monday.com, Jira or any DAM. Those are named only as comparable tools; no feature parity is claimed.
 - **No statistics, benchmarks or testimonials.** SLA values are illustrative defaults, not industry benchmarks.
 - **AI assist is off by default** and, when on, uses a fake model with a deterministic template fallback. No live model calls.
-- **Status:** PRD and pure rule engines with tests exist. The app shell (template clone), database, UI and deploy do **not** exist yet.
+- **Not deployed.** No hosting project, domain, environment values or secrets exist for assetline.
+- **Status:** PRD, pure rule engines with tests (branch `phase-1`), and the saas-foundation v1.7.0 app shell (branch `phase-0`, `billing` removed) exist. assetline's own database tables, UI and seed are later phases.
 
 ## Where to look
 
@@ -23,4 +26,15 @@ A **Content Supply Chain Board** for an in-house marketing creative/content team
 node --test 'src/assetline/__tests__/*.test.ts'   # Node >= 22.18
 ```
 
-Dev port (once the template is in place): **9600**.
+## Template commands (from saas-foundation v1.7.0)
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build
+npm run foundation:drift          # template-owned paths unchanged except the billing removal
+npm run db:setup && npm run seed:demo && npm run dev   # local Postgres 17; http://localhost:9600/demo
+```
+
+The template's own documentation (spec, changelog, clone registry) is kept as copied: `FOUNDATION_SPEC.md`, `CHANGELOG.md`, `CLONES.md`, `IMPLEMENTATION_PLAN.md` (the template's plan; assetline's is under `docs/assetline/`).
+
+Dev port: **9600**.
