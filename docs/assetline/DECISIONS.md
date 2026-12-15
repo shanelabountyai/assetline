@@ -66,3 +66,9 @@ Every judgment call made while building assetline. This run (2026-12-12) was **u
 | ID | Date | Decision | Why | Reversible? |
 |---|---|---|---|---|
 | D-043 | 2026-12-15 | **From the independent review of PR #4 (0 must-fix):** (1) `StageEvent` gets a **statement-level TRUNCATE guard** copied from the template's `AuditEvent_no_truncate` (core_hardening A-12): refused unless the database is `*_test` (and `app.truncate_guard` is not `strict`) or the session sets `app.allow_truncate = 'on'`; the migration comment that said TRUNCATE is "left alone as for AuditEvent" was wrong for v1.7.0 and is corrected (the migration is still unmerged, so it is edited, not followed by a second one). (2) The CI `migrate diff` comment is corrected: billing `DROP`s are expected (D-019); only lines naming an assetline table signal a mismatch; the step prints and does not gate (D-034 said "an empty script means they agree", which is not so in this tree). (3) Three tests added: TRUNCATE refused under the strict guard; the store returns the latest `StageEvent` priority when `Item.priority` differs (R14; a mutation reading `Item.priority` fails it); seed dates ≤ `2027-01-14` and review rounds in step with review events. No expected board number was added. | Review findings S1, S2, S4, S5. | Yes. |
+
+## Review follow-up (2026-12-15, after PRs #2 and #3 merged)
+
+| ID | Date | Decision | Why | Reversible? |
+|---|---|---|---|---|
+| D-044 | 2026-12-15 | **CLAUDE.md's template-owned path list now names the module schema files** `prisma/schema/{notifications,sso,apikeys}.prisma` (only back-relation lines ending `// app` may change), matching `foundation:drift`'s OWNED list. Made in commit `9878fb1` by a separate Claude review session; that commit's message cites D-044 and DECISIONS.md, but the row was not in the commit, so it is recorded here. | CLAUDE.md rule: every judgment call gets a D-row. | Yes. |
