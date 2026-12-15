@@ -7,6 +7,13 @@ import type { ExportTable } from '@/core/tenancy/export';
 //   { name: 'Booking', rows: (tx, orgId) => tx.booking.findMany({ where: { orgId }, select: { id: true, startsAt: true } }) },
 export const exportTables: readonly ExportTable[] = [
   ...moduleExportTables,
+  // assetline (Phase 2, D-029). None holds a sealed column, token hash or recovery code.
+  { name: 'Person', rows: (tx, orgId) => tx.person.findMany({ where: { orgId }, orderBy: { email: 'asc' } }) },
+  { name: 'Item', rows: (tx, orgId) => tx.item.findMany({ where: { orgId }, orderBy: { code: 'asc' } }) },
+  { name: 'Brief', rows: (tx, orgId) => tx.brief.findMany({ where: { orgId }, orderBy: { itemId: 'asc' } }) },
+  { name: 'ReviewRound', rows: (tx, orgId) => tx.reviewRound.findMany({ where: { orgId }, orderBy: [{ itemId: 'asc' }, { round: 'asc' }] }) },
+  { name: 'ReviewComment', rows: (tx, orgId) => tx.reviewComment.findMany({ where: { orgId }, orderBy: [{ itemId: 'asc' }, { round: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] }) },
+  { name: 'StageEvent', rows: (tx, orgId) => tx.stageEvent.findMany({ where: { orgId }, orderBy: [{ itemId: 'asc' }, { seq: 'asc' }] }) },
 ];
 
 // An org-owned table left out on purpose, with the reason. INV-34 fails on any model with an orgId column that is in

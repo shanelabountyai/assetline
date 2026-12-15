@@ -13,7 +13,7 @@ assetline is a **Content Supply Chain Board** (brief → production → review r
 - Template: `shanelabountyai/saas-foundation` tag v1.7.0 (commit 4938406), tree copy via `git archive`, no shared history. Remove `billing`; keep `notifications`, `sso`, `apikeys` unwired.
 - Engines: `src/assetline/engine/` — pure, zero runtime deps, as-of date always passed in.
 - Tests: `node --test 'src/assetline/__tests__/*.test.ts'` (engines); template gate: `npm ci`, `npm run lint`, `typecheck`, `test`, `build`, `foundation:drift`.
-- Template-owned paths (`src/core/**`, `src/modules/**`, `prisma/schema/core.prisma` except `// app` back-relation lines, template migrations, `tests/invariants/**`, `scripts/foundation-*.ts`, `FOUNDATION_VERSION`, the template's security routes) are never edited; `npm run foundation:drift` must pass.
+- Template-owned paths (`src/core/**`, `src/modules/**`, `prisma/schema/core.prisma` and the module schema files `prisma/schema/{notifications,sso,apikeys}.prisma` except back-relation lines ending `// app`, template migrations, `tests/invariants/**`, `scripts/foundation-*.ts`, `FOUNDATION_VERSION`, the template's security routes: login, demo, onboarding, account, settings, share (`src/app/s/[token]`), health (`src/app/api/health`), cron (`src/app/api/cron`), `src/proxy.ts`) are never edited; `npm run foundation:drift` must pass (D-044).
 
 ## Hard rules
 - Never commit to or push `main`. Never force-push. Never merge. Draft PRs only.

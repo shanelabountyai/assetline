@@ -75,7 +75,7 @@ export function boardView(items: readonly OpenItem[], asOf: string, policy: Poli
 
   const stages = rank([...stageRows.values()], (a, b) => STAGES.indexOf(a.key as Stage) - STAGES.indexOf(b.key as Stage));
   const reviewers = rank([...reviewerRows.values()], (a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const top = (rows: GroupRow[]) => (rows.length > 0 && rows[0].daysOver > 0 ? rows[0].key : null);
+  const top = (rows: GroupRow[]) => (rows.length > 0 && rows[0]!.daysOver > 0 ? rows[0]!.key : null);
 
   return {
     items: clocks,
