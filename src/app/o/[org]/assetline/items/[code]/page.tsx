@@ -92,7 +92,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
                     const end = next ? next.on : isStage(e.toStage) ? asOf.asOf : null;
                     return (
                       <tr key={e.seq} data-seq={e.seq}>
-                        <td>{e.seq}</td>
+                        <td>Entry {e.seq}</td>
                         <td data-label="Move">{e.fromStage ? `${words(e.fromStage)} → ${words(e.toStage)}` : `submitted → ${words(e.toStage)}`}</td>
                         <td data-label="On"><time>{e.on}</time></td>
                         <td data-label="By">{e.actor}</td>

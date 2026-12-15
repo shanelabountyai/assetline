@@ -62,7 +62,7 @@ time { font-variant-numeric: tabular-nums; }
 .al-num { text-align: right; white-space: nowrap; }
 .al-age { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 @media (max-width: 639px) {
-  .al-rows, .al-rows :is(tbody, tr, th, td) { display: block; }
+  .al-rows, .al-rows :is(caption, tbody, tr, th, td) { display: block; }
   .al-rows thead { display: none; }
   .al-rows tr { display: grid; grid-template-columns: 1fr 1fr; padding: 8px; border-bottom: 1px solid var(--line); }
   .al-rows td { border: 0; padding: 4px; text-align: left; }
