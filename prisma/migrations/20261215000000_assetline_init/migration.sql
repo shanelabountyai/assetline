@@ -184,8 +184,10 @@ ALTER TABLE "StageEvent" ADD CONSTRAINT "StageEvent_toStage_check" CHECK ("toSta
 ALTER TABLE "StageEvent" ADD CONSTRAINT "StageEvent_priority_check" CHECK ("priority" IN ('standard', 'rush'));
 
 -- StageEvent is append-only (PRD §5, D-032). UPDATE is always refused. DELETE is let through only once the org row is
--- gone: the cascade of a deleted org (src/core/tenancy/delete.ts). TRUNCATE is left alone (row triggers do not fire on
--- it), as for AuditEvent, so tests can still empty the tables. Same pattern as stackline's stack_append_only().
+-- gone: the cascade of a deleted org (src/core/tenancy/delete.ts). Same row trigger as stackline's stack_append_only().
+-- Row triggers do not fire on TRUNCATE, so a statement trigger below refuses it with the template's AuditEvent rule
+-- (core_hardening A-12): allowed in a *_test database (test helpers empty every table) unless app.truncate_guard =
+-- 'strict', or when the session sets app.allow_truncate = 'on' (D-043).
 CREATE FUNCTION assetline_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM "Org" WHERE id = OLD."orgId") THEN
@@ -198,6 +200,20 @@ $$;
 CREATE TRIGGER "StageEvent_append_only"
   BEFORE UPDATE OR DELETE ON "StageEvent"
   FOR EACH ROW EXECUTE FUNCTION assetline_append_only();
+
+CREATE FUNCTION assetline_no_truncate() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF current_setting('app.allow_truncate', true) = 'on'
+     OR (current_database() LIKE '%\_test' AND current_setting('app.truncate_guard', true) IS DISTINCT FROM 'strict') THEN
+    RETURN NULL;
+  END IF;
+  RAISE EXCEPTION '% is append-only: TRUNCATE refused (SET LOCAL app.allow_truncate = ''on'' to override)', TG_TABLE_NAME;
+END;
+$$;
+
+CREATE TRIGGER "StageEvent_no_truncate"
+  BEFORE TRUNCATE ON "StageEvent"
+  FOR EACH STATEMENT EXECUTE FUNCTION assetline_no_truncate();
 
 -- Row-level security for the six tables, as `npm run rls:policies` writes it (scripts/rls-policies.ts policySql(),
 -- output pasted below unchanged) so this phase stays one migration (D-034).

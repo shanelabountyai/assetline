@@ -105,6 +105,41 @@ describe('seed:assetline', () => {
     await expect(db.stageEvent.delete({ where: { id: e.id } })).rejects.toThrow(/append-only/);
   });
 
+  it('refuses TRUNCATE of stage events when the guard is strict (D-043)', async () => {
+    await seedAssetline();
+    await expect(
+      db.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`SET LOCAL app.truncate_guard = 'strict'`);
+        await tx.$executeRawUnsafe('TRUNCATE "StageEvent"');
+      }),
+    ).rejects.toThrow(/TRUNCATE refused/);
+    expect(await db.stageEvent.count()).toBe(inputs.stageEvents);
+  });
+
+  it("takes an open item's SLA priority from its latest stage event, not Item.priority (R14, D-032)", async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf();
+    const before = (await loadBoard(orgId)).find((i) => i.id === 'AL-101')!;
+    const flipped = before.priority === 'standard' ? 'rush' : 'standard';
+    await db.item.update({ where: { orgId_code: { orgId, code: 'AL-101' } }, data: { priority: flipped } }); // a change after entry
+    expect((await loadBoard(orgId)).find((i) => i.id === 'AL-101')!.priority).toBe(before.priority);
+  });
+
+  it('keeps seed dates on or before the as-of date and review rounds in step with the review events', () => {
+    for (const it of ITEMS) {
+      const dates = [it.submittedOn, ...it.events.map((e) => e.on), ...(it.rounds ?? []).flatMap((r) => [r.enteredOn, ...(r.decidedOn ? [r.decidedOn] : [])])];
+      for (const d of dates) expect(d <= DEMO_AS_OF, `${it.code} ${d}`).toBe(true);
+      const reviews = it.events.map((e, i) => ({ e, next: it.events[i + 1] })).filter(({ e }) => e.to === 'review');
+      expect((it.rounds ?? []).map((r) => r.round), it.code).toEqual(reviews.map((_, i) => i + 1));
+      reviews.forEach(({ e, next }, i) => {
+        const r = it.rounds![i]!;
+        expect(r.enteredOn, it.code).toBe(e.on);
+        if (!next) return expect(r.outcome, it.code).toBeUndefined();
+        expect([r.outcome, r.decidedOn], it.code).toEqual([next.to === 'publish' ? 'approved' : 'changes_requested', next.on]);
+      });
+    }
+  });
+
   it('refuses a cloud database, as the template seed does', () => {
     const rest = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'VERCEL_ENV' && k !== 'ALLOW_CLOUD_DB')) as NodeJS.ProcessEnv;
     const r = spawnSync('npx', ['tsx', 'scripts/assetline/seed.ts'], {

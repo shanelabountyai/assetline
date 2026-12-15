@@ -8,26 +8,26 @@
 - One migration `20261215000000_assetline_init` (hand-written in Prisma's format, D-034): 6 tables, 14 `CHECK`s, append-only trigger on `StageEvent`, RLS for the 6 tables (template `policySql()` output). CI now prints `prisma migrate diff` after `migrate deploy`.
 - Export entries and harness rows for the 6 tables. Store `src/app/assetline/store.ts` (`loadBoard`, read only).
 - Seed `npm run seed:assetline` (`scripts/assetline/seed.ts`, data in `demo-data.ts`): template demo seed, then PRD §7 board E in demo org `acme`; idempotent; refuses a cloud database. Illustrative facts are labelled (D-036).
-- Tests: `tests/assetline/structure.test.ts` (4), `tests/integration/assetline-seed.test.ts` (5). Expected board values read from `golden.json` E.
+- Tests: `tests/assetline/structure.test.ts` (4), `tests/integration/assetline-seed.test.ts` (8). Expected board values read from `golden.json` E. `StageEvent` also refuses TRUNCATE outside test databases (D-043).
 
 **Exit criteria — evidence (local, PostgreSQL 16.15, migrations via the psql stand-in of D-022)**
 | Command | Exit | Result |
 |---|---|---|
 | `npm run lint` | 0 | 0 errors, 1 template warning |
 | `npm run typecheck` | 0 | (19 × TS5097 + 2 × TS2532 before D-027/D-028) |
-| `npx vitest run` (RLS off) | 0 | 45 files; 394 passed, 26 skipped (the RLS enforce-leg cases) |
-| `npx vitest run` (RLS enforce, `app_rw` role as CI's template leg) | 0 | 45 files; 419 passed, 1 skipped |
+| `npx vitest run` (RLS off) | 0 | 45 files; 397 passed, 26 skipped (the RLS enforce-leg cases) |
+| `npx vitest run` (RLS enforce, `app_rw` role as CI's template leg) | 0 | 45 files; 422 passed, 1 skipped |
 | `npm run build` | 0 | |
 | `npm run foundation:drift` | 0 | `clean against v1.7.0 (modules removed: billing)` |
 | `node --test 'src/assetline/__tests__/*.test.ts'` | 0 | 64 tests, 64 pass |
 | engine `tsc -p src/assetline/tsconfig.json` (TS 5.8.3) | 0 | |
 | `tsx scripts/assetline/seed.ts` twice on a fresh local DB | 0, 0 | rows Person 5, Item 9, StageEvent 23, ReviewRound 5, ReviewComment 2 after both runs |
-| Mutation check: AL-106 review entry Jan 7 → Jan 8 | — | board-E test fails as it should (restored) |
+| Mutation checks: AL-106 review entry Jan 7 → Jan 8; store reading `Item.priority` | — | board-E test and R14 test each fail as they should (both restored) |
 | `prisma migrate deploy` / `migrate diff` | not run | schema engine blocked here (D-022); CI runs both on Postgres 17 |
 
 CI: CI_RESULTS_PHASE2
 
-**Reviewer findings:** REVIEW_PHASE2
+**Reviewer findings:** fresh agent, 0 MUST-FIX; SHOULD-FIX 1, 2, 4, 5 fixed (D-043), 3 (placeholders) filled; NITs listed in PR #4.
 
 **Not verified**
 - That the hand-written migration matches what `prisma migrate dev` would generate — CI's printed `migrate diff` is the check; regenerate locally if it shows anything (You step).
