@@ -16,6 +16,8 @@ next-env.d.ts
 .DS_Store
 spikes/**/generated/
 
-# assetline (kept from the kickoff .gitignore; .env and .env*.local are covered by .env.* above)
+# assetline (kept from the kickoff .gitignore). `.env.*` above misses names like `.env-x.local`, so the kickoff's
+# `.env*.local` line is back (D-066).
+.env*.local
 src/assetline/node_modules/
 coverage/
