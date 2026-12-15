@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { assertLocalDatabase } from './local-only';
 import { db } from '@/core/db'; // importing it is what refuses a cloud database (INV-18, INV-27), as seed-demo.ts does
 import { withOrg } from '@/core/db/rls';
 import { toDbDate } from '@/app/assetline/store';
@@ -14,6 +15,7 @@ import { DEMO_AS_OF, DEMO_ORG, ITEMS, PEOPLE } from './demo-data';
 export { DEMO_AS_OF, DEMO_ORG };
 
 export async function seedAssetline(): Promise<string[]> {
+  assertLocalDatabase(); // D-065: before any write, including the template demo seed
   const printed = await seedDemo();
   const org = await db.org.findUniqueOrThrow({ where: { slug: DEMO_ORG }, select: { id: true, name: true } });
   const orgId = org.id;
@@ -104,6 +106,7 @@ export async function seedAssetline(): Promise<string[]> {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  assertLocalDatabase(); // D-065: also before the first query of this process
   const lines = await seedAssetline();
   console.log(`Seeded. Sign in at /demo (DEMO_MODE=1):\n  ${lines.join('\n  ')}`);
   await db.$disconnect();
