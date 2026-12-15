@@ -27,7 +27,7 @@ describe('assetline store reads (Phase 3)', () => {
     expect(view.totals).toEqual(G.E.E4_totals);
     for (const c of view.items) expect({ age: c.age, status: c.status, daysOver: c.daysOver }, c.id).toEqual(G.E.itemExpect[c.id]);
     const r107 = page.rows.find((r) => r.code === 'AL-107')!;
-    expect(r107).toMatchObject({ title: 'Feature highlight carousel', rounds: 2, owner: 'Dev P.' });
+    expect(r107).toMatchObject({ title: 'Feature highlight carousel', rounds: 1, owner: 'Dev P.' }); // decided rounds only (R8): round 2 is open
     expect(page.closed).toEqual([]);
   });
 

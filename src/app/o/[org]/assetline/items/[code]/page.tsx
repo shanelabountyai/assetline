@@ -22,14 +22,19 @@ const yesNo = (b: boolean) => (b ? 'yes' : 'no');
 // Every number is an engine's; the moves offered are the ones the engine allows the viewer, and the server asks again.
 export default async function ItemPage({ params, searchParams }: { params: Promise<{ org: string; code: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requireOrg((await params).org);
-  const code = decodeURIComponent((await params).code);
+  const raw = (await params).code;
+  let code: string;
+  try {
+    code = decodeURIComponent(raw);
+  } catch {
+    notFound(); // a malformed escape is just a code that does not exist
+  }
   const asOf = asOfFrom(await searchParams, today());
   const [item, viewer, people] = await withOrg(ctx, (tx) => Promise.all([readItem(tx, ctx.orgId, code), readViewer(tx, ctx.orgId, ctx.session.email), readPeople(tx, ctx.orgId)]), { atomic: false });
   if (!item) notFound();
 
   const open = isStage(item.state);
-  const current = item.events.at(-1);
-  const clock = open ? stageClock({ stage: item.state as Stage, priority: current?.toStage === item.state ? current.priority : item.priority, assetType: item.assetType, enteredOn: item.stageEnteredOn, asOf: asOf.asOf }) : null;
+  const clock = open ? stageClock({ stage: item.state as Stage, priority: item.stagePriority, assetType: item.assetType, enteredOn: item.stageEnteredOn, asOf: asOf.asOf }) : null;
   const counted = open ? countedDays(item.stageEnteredOn, asOf.asOf) : null;
   const brief = { title: item.title, assetType: item.assetType, channel: item.channel, neededBy: item.neededBy, requester: item.requester.name, ...item.brief };
   const complete = briefCompleteness(brief);
@@ -42,7 +47,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
       <p className="al-head">
         <span className="al-chip" data-state={item.state}>{open ? `in ${words(item.state)}` : words(item.state)}</span>
         {clock && <StatusWord status={clock.status} daysOver={clock.daysOver} />}
-        <span className="al-muted">{words(item.assetType)} · {item.channel} · {item.priority}</span>
+        <span className="al-muted">{words(item.assetType)} · {item.channel} · {item.stagePriority}</span>
       </p>
       <div className="al-columns">
         <div>
@@ -50,17 +55,17 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             <section className="al-panel" aria-labelledby="clock">
               <h2 id="clock">Current clock</h2>
               <dl className="al-facts">
-                <dt>Entered {words(item.state)}</dt><dd><time>{shortDate(item.stageEnteredOn, true)}</time> ({item.stageEnteredOn})</dd>
-                <dt>Clock starts</dt><dd><time>{shortDate(counted.start, true)}</time>{counted.start !== item.stageEnteredOn ? ' (next business day)' : ''}</dd>
-                <dt>SLA</dt><dd>{clock.sla} business days ({current?.priority ?? item.priority}{item.state === 'production' ? `, ${words(item.assetType)}` : ''})</dd>
-                <dt>Due</dt><dd><time>{shortDate(clock.dueDate, true)}</time></dd>
+                <dt>Entered {words(item.state)}</dt><dd><time dateTime={item.stageEnteredOn}>{shortDate(item.stageEnteredOn, true)}</time> ({item.stageEnteredOn})</dd>
+                <dt>Clock starts</dt><dd><time dateTime={counted.start}>{shortDate(counted.start, true)}</time>{counted.start !== item.stageEnteredOn ? ' (next business day)' : ''}</dd>
+                <dt>SLA</dt><dd>{clock.sla} business days ({item.stagePriority}{item.state === 'production' ? `, ${words(item.assetType)}` : ''})</dd>
+                <dt>Due</dt><dd><time dateTime={clock.dueDate}>{shortDate(clock.dueDate, true)}</time></dd>
                 <dt>Age</dt><dd data-age={clock.age}>{clock.age} business days as of <time>{asOf.asOf}</time></dd>
                 <dt>Status</dt><dd><StatusWord status={clock.status} daysOver={clock.daysOver} /></dd>
               </dl>
               <p data-ageline>{ageLine(item.stageEnteredOn, asOf.asOf)}</p>
               {counted.days.length > 0 && (
                 <ul className="al-days" aria-label="Business days counted">
-                  {counted.days.map((d) => <li key={d}><time>{shortDate(d, true)}</time></li>)}
+                  {counted.days.map((d) => <li key={d}><time dateTime={d}>{shortDate(d, true)}</time></li>)}
                 </ul>
               )}
             </section>
@@ -182,7 +187,7 @@ function Moves({ ctx: slug, item, viewer, people, today }: { ctx: string; item: 
         <button type="submit" className="al-primary">Accept into production</button>
       </ActionForm>
     ),
-    may('review') && (
+    may('review') && reviewers.length > 0 && (
       <ActionForm key="review" action={act}>
         {hidden('review')}
         <label htmlFor="reviewerId">Reviewer</label>

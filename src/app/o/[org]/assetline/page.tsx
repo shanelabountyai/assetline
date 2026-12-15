@@ -28,7 +28,7 @@ export default async function Board({ params, searchParams }: { params: Promise<
       </p>
       {STAGES.map((stage) => {
         const rows = page.rows.filter((r) => r.open.stage === stage);
-        const breached = rows.filter((r) => clock.get(r.code)!.status === 'breached').length;
+        const breached = view.stages.find((g) => g.key === stage)?.breached ?? 0; // the engine's stage table (E1)
         return (
           <section key={stage} aria-labelledby={`stage-${stage}`} data-stage={stage}>
             <h2 id={`stage-${stage}`}>
@@ -60,7 +60,7 @@ export default async function Board({ params, searchParams }: { params: Promise<
                           <td data-label="Asset type">{words(r.open.assetType)}</td>
                           <td data-label="Priority">{r.open.priority}</td>
                           <td data-label="Owner">{r.owner}{r.open.reviewer ? <span className="al-muted"> · reviewer {r.open.reviewer}</span> : null}</td>
-                          <td data-label="Age (business days)" className="al-num"><span className="al-age" title={line} data-age={c.age}>{c.age}</span><span className="al-sr"> ({line})</span></td>
+                          <td data-label="Age (business days)" className="al-num"><span className="al-age" title={line} data-age={c.age} tabIndex={0}>{c.age}</span><span className="al-sr"> ({line})</span></td>
                           <td data-label="SLA"><StatusWord status={c.status} daysOver={c.daysOver} /> <span className="al-muted">of {c.sla}</span></td>
                           <td data-label="Review rounds" className="al-num">{r.rounds}</td>
                         </tr>

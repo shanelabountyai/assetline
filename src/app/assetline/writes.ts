@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { briefCompleteness, canTransition, type AssetType, type DenyReason, type Priority, type State } from '@/assetline/engine';
 import { audit } from '@/core/audit';
+import { Refused } from '@/core/errors';
 import type { OrgCtx } from '@/core/authz/guards';
 import { now } from '@/core/clock';
 import { withOrg, type Tx } from '@/core/db/rls';
@@ -52,6 +53,7 @@ export async function submitIntake(ctx: OrgCtx, i: IntakeInput): Promise<{ code:
   const neededBy = (i.neededBy ?? '').trim();
   if (!isIsoDate(neededBy)) return { error: 'Give the needed-by date as a real date (YYYY-MM-DD).' };
 
+  // Two intakes at the same moment can pick the same code; the (orgId, code) key refuses the second (D-062, D-064).
   return withOrg(ctx, async (tx) => {
     const viewer = await viewerOf(tx, ctx);
     if (!viewer) return refuse('no_person');
@@ -72,6 +74,9 @@ export async function submitIntake(ctx: OrgCtx, i: IntakeInput): Promise<{ code:
     await tx.stageEvent.create({ data: { orgId: ctx.orgId, itemId: item.id, seq: 1, fromStage: null, toStage: 'brief', on: toDbDate(day), priority: 'standard', actorId: viewer.id } });
     await audit(ctx, 'assetline.item.submitted', { targetType: 'item', targetId: item.id, data: { code } }, tx);
     return { code };
+  }).catch((e: unknown) => {
+    if ((e as { code?: string })?.code === 'P2002') return { error: 'Another request took the same code at the same moment. Submit again.' };
+    throw e;
   });
 }
 
@@ -133,11 +138,23 @@ export async function moveItem(ctx: OrgCtx, i: { itemId: string; to: MoveTo; rev
       return refuse(verdict.reason);
     }
     const day = today();
-    if (day < civil(item.stageEnteredOn)) return refuse('before_stage_entry');
+    if (day < civil(item.stageEnteredOn)) {
+      await audit(ctx, 'assetline.transition.refused', { targetType: 'item', targetId: item.id, data: { code: item.code, from: item.stage, to: i.to, reason: 'before_stage_entry' } }, tx);
+      return refuse('before_stage_entry');
+    }
+    // Claim the move first: the update only matches while the item is still where this request read it. A concurrent
+    // second move (a double click, a cancel during an approval) then matches nothing and is refused, and this
+    // transaction rolls back whole, instead of failing on the StageEvent (itemId, seq) key (D-064).
+    const producer = i.to === 'review' && viewer.role === 'producer' ? { producerId: viewer.id } : {}; // D-064
 
     // R14: a priority set on accept applies from this entry on.
     const priority: Priority = item.stage === 'brief' && i.to === 'production' && i.priority ? i.priority : (item.priority as Priority);
     // The reviewer's decision closes the open round (R7, R8). A cancel leaves the round undecided: it has no outcome.
+    const claimed = await tx.item.updateMany({
+      where: { id: item.id, orgId: ctx.orgId, stage: item.stage, stageEnteredOn: item.stageEnteredOn },
+      data: { stage: i.to, stageEnteredOn: toDbDate(day), priority, ...producer, ...(i.to === 'published' ? { publishedOn: toDbDate(day) } : {}) },
+    });
+    if (claimed.count !== 1) throw new Refused('The item changed while you were moving it. Reload the page and try again.');
     if (openRound && (i.to === 'publish' || i.to === 'production')) {
       await tx.reviewRound.update({ where: { id: openRound.id }, data: { outcome: i.to === 'publish' ? 'approved' : 'changes_requested', decidedOn: toDbDate(day) } });
     }
@@ -145,14 +162,14 @@ export async function moveItem(ctx: OrgCtx, i: { itemId: string; to: MoveTo; rev
       const round = 1 + Math.max(0, ...item.reviewRounds.map((r) => r.round));
       await tx.reviewRound.create({ data: { orgId: ctx.orgId, itemId: item.id, round, reviewerId: reviewerId!, enteredOn: toDbDate(day) } });
     }
-    await tx.item.update({
-      where: { id: item.id },
-      data: { stage: i.to, stageEnteredOn: toDbDate(day), priority, ...(i.to === 'published' ? { publishedOn: toDbDate(day) } : {}) },
-    });
     await tx.stageEvent.create({
       data: { orgId: ctx.orgId, itemId: item.id, seq: (item.stageEvents[0]?.seq ?? 0) + 1, fromStage: item.stage, toStage: i.to, on: toDbDate(day), priority, actorId: viewer.id },
     });
     await audit(ctx, 'assetline.item.moved', { targetType: 'item', targetId: item.id, data: { code: item.code, from: item.stage, to: i.to } }, tx);
     return { notice: `${item.code} moved to ${words(i.to)} on ${day}.` };
+  }).catch((e: unknown) => {
+    // A race the claim above cannot see (the same stage re-entered the same day) still meets the (itemId, seq) key.
+    if ((e as { code?: string })?.code === 'P2002') throw new Refused('The item changed while you were moving it. Reload the page and try again.');
+    throw e;
   });
 }

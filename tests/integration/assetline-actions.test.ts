@@ -237,3 +237,75 @@ describe('moveItem', () => {
     expect(await db.item.findUniqueOrThrow({ where: { id: w.bItemId } })).toMatchObject({ stage: 'brief' });
   });
 });
+
+// Review fixes (D-064): cases the independent review of PR #5 found untested.
+describe('moveItem and updateBrief, more refusals (D-064)', () => {
+  async function inReview() {
+    const w = await world();
+    await as(w.ops);
+    await run(submitIntake('a', full));
+    const { id } = await itemIn(w.a.id, 'AL-001');
+    await run(moveItem('a', { itemId: id, to: 'production', priority: 'standard' }));
+    await as(w.prod);
+    await run(moveItem('a', { itemId: id, to: 'review', reviewerId: w.rev.personId }));
+    return { w, id };
+  }
+
+  it('a reviewer cannot decide someone else’s round by naming themself; a producer cannot accept; refusals write nothing but the refusal audit', async () => {
+    const { w, id } = await inReview();
+    const before = await counts();
+    const moved = await auditOf('assetline.item.moved');
+    await as(w.rev2);
+    expect(await run(moveItem('a', { itemId: id, to: 'publish', reviewerId: w.rev2.personId }))).toMatchObject({ code: 'not_assigned_reviewer' });
+    expect(await counts()).toEqual(before);
+    expect(await auditOf('assetline.item.moved')).toBe(moved);
+    expect(await itemIn(w.a.id, 'AL-001')).toMatchObject({ stage: 'review' });
+
+    await as(w.req);
+    await run(submitIntake('a', full));
+    const two = await itemIn(w.a.id, 'AL-002');
+    await as(w.prod);
+    expect(await run(moveItem('a', { itemId: two.id, to: 'production', priority: 'rush' }))).toMatchObject({ code: 'role_not_allowed' });
+    expect(await itemIn(w.a.id, 'AL-002')).toMatchObject({ stage: 'brief', priority: 'standard' });
+  });
+
+  it('a member with no assetline person is refused by updateBrief and moveItem too', async () => {
+    const { w, id } = await inReview();
+    const before = await counts();
+    await as(w.nobody);
+    expect(await run(moveItem('a', { itemId: id, to: 'cancelled' }))).toMatchObject({ code: 'no_person' });
+    expect(await run(updateBrief('a', { itemId: id, audience: 'x', keyMessage: 'x', mandatories: '', references: '' }))).toMatchObject({ code: 'no_person' });
+    expect(await counts()).toEqual(before);
+  });
+
+  it('the producer who sends an item to review becomes its producer (board owner); cancel from review leaves the round undecided', async () => {
+    const { w, id } = await inReview();
+    expect(await itemIn(w.a.id, 'AL-001')).toMatchObject({ producerId: w.prod.personId });
+    await as(w.ops);
+    expect(await run(moveItem('a', { itemId: id, to: 'cancelled' }))).toHaveProperty('notice');
+    const it1 = await itemIn(w.a.id, 'AL-001');
+    expect(it1).toMatchObject({ stage: 'cancelled' });
+    expect(it1.reviewRounds.map((r) => [r.round, r.outcome, r.decidedOn])).toEqual([[1, null, null]]);
+  });
+
+  it('a move refused as before the stage entry is audited (D-053)', async () => {
+    const w = await world();
+    await as(w.req);
+    await run(submitIntake('a', full));
+    const { id } = await itemIn(w.a.id, 'AL-001');
+    pin('2027-01-01');
+    expect(await run(moveItem('a', { itemId: id, to: 'cancelled' }))).toMatchObject({ code: 'before_stage_entry' });
+    expect(await auditOf('assetline.transition.refused')).toBe(1);
+  });
+
+  it('two decisions on the same round at once: one moves the item, the other is refused, history has one entry for it', async () => {
+    const { w, id } = await inReview();
+    await as(w.rev);
+    const [x, y] = await Promise.all([run(moveItem('a', { itemId: id, to: 'publish' })), run(moveItem('a', { itemId: id, to: 'production' }))]);
+    expect([x, y].filter((r) => 'notice' in r)).toHaveLength(1);
+    expect([x, y].filter((r) => 'error' in r)).toHaveLength(1);
+    const it1 = await itemIn(w.a.id, 'AL-001');
+    expect(it1.stageEvents.map((e) => e.seq)).toEqual([1, 2, 3, 4]);
+    expect(it1.reviewRounds.filter((r) => r.outcome !== null)).toHaveLength(1);
+  });
+});

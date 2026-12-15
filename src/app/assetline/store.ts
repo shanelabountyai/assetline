@@ -69,6 +69,7 @@ export interface BoardRow {
   title: string;
   /** Producer if one is set, otherwise the requester. */
   owner: string;
+  /** Decided review rounds (R8: a round is a pass that ended in approved or changes_requested). */
   rounds: number;
   /** The engine input (readBoard's shape): priority at stage entry, reviewer of the open round. */
   open: OpenItem;
@@ -84,7 +85,7 @@ export async function readBoardPage(tx: Tx, orgId: string): Promise<{ rows: Boar
       orderBy: { code: 'asc' },
       select: {
         code: true, title: true, stage: true, stageEnteredOn: true,
-        requester: { select: { name: true } }, producer: { select: { name: true } }, _count: { select: { reviewRounds: true } },
+        requester: { select: { name: true } }, producer: { select: { name: true } }, _count: { select: { reviewRounds: { where: { outcome: { not: null } } } } },
       },
     }),
   ]);
@@ -116,6 +117,7 @@ export async function readItem(tx: Tx, orgId: string, code: string) {
   });
   if (!r) return null;
   const open = r.reviewRounds.find((x) => x.outcome === null);
+  const last = r.stageEvents.at(-1);
   return {
     id: r.id,
     code: r.code,
@@ -123,6 +125,8 @@ export async function readItem(tx: Tx, orgId: string, code: string) {
     assetType: r.assetType as AssetType,
     channel: r.channel,
     priority: r.priority as Priority,
+    /** The priority in force for the current stage: the latest StageEvent's, as readBoard reads it (R14, D-032). */
+    stagePriority: (last && last.toStage === r.stage ? last.priority : r.priority) as Priority,
     state: r.stage,
     stageEnteredOn: civil(r.stageEnteredOn),
     submittedOn: civil(r.submittedOn),
