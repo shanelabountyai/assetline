@@ -48,3 +48,99 @@ export async function readBoard(tx: Tx, orgId: string): Promise<OpenItem[]> {
 
 /** `readBoard` inside the org's RLS scope. */
 export const loadBoard = (orgId: string): Promise<OpenItem[]> => withOrg({ orgId }, (tx) => readBoard(tx, orgId));
+
+// ---- Phase 3 reads (PHASE-3-PLAN step 3.2). Facts only; the pages hand them to the engines.
+
+export type ProductRole = 'requester' | 'producer' | 'reviewer' | 'ops_lead';
+export type Viewer = { id: string; name: string; role: ProductRole };
+
+/** The signed-in user's assetline person in this org: the `Person` with their email (D-047), or null. */
+export async function readViewer(tx: Tx, orgId: string, email: string): Promise<Viewer | null> {
+  const p = await tx.person.findFirst({ where: { orgId, email: email.toLowerCase() }, select: { id: true, name: true, role: true } });
+  return p ? { id: p.id, name: p.name, role: p.role as ProductRole } : null;
+}
+
+/** The org's people, by name (the reviewer picker). */
+export const readPeople = (tx: Tx, orgId: string) =>
+  tx.person.findMany({ where: { orgId }, orderBy: [{ name: 'asc' }, { email: 'asc' }], select: { id: true, name: true, role: true } });
+
+export interface BoardRow {
+  code: string;
+  title: string;
+  /** Producer if one is set, otherwise the requester. */
+  owner: string;
+  rounds: number;
+  /** The engine input (readBoard's shape): priority at stage entry, reviewer of the open round. */
+  open: OpenItem;
+}
+export interface ClosedRow { code: string; title: string; state: 'published' | 'cancelled'; on: string }
+
+/** Open items with what a board row shows, and closed items, both ordered by code. */
+export async function readBoardPage(tx: Tx, orgId: string): Promise<{ rows: BoardRow[]; closed: ClosedRow[] }> {
+  const [open, facts] = await Promise.all([
+    readBoard(tx, orgId),
+    tx.item.findMany({
+      where: { orgId },
+      orderBy: { code: 'asc' },
+      select: {
+        code: true, title: true, stage: true, stageEnteredOn: true,
+        requester: { select: { name: true } }, producer: { select: { name: true } }, _count: { select: { reviewRounds: true } },
+      },
+    }),
+  ]);
+  const byCode = new Map(facts.map((f) => [f.code, f]));
+  const rows = open.map((o) => {
+    const f = byCode.get(o.id)!;
+    return { code: f.code, title: f.title, owner: f.producer?.name ?? f.requester.name, rounds: f._count.reviewRounds, open: o };
+  });
+  const closed = facts
+    .filter((f) => f.stage === 'published' || f.stage === 'cancelled')
+    .map((f) => ({ code: f.code, title: f.title, state: f.stage as ClosedRow['state'], on: civil(f.stageEnteredOn) }));
+  return { rows, closed };
+}
+
+/** One item by its code with everything item detail shows, or null when the org has no such item. */
+export async function readItem(tx: Tx, orgId: string, code: string) {
+  const r = await tx.item.findFirst({
+    where: { orgId, code },
+    include: {
+      requester: { select: { id: true, name: true } },
+      producer: { select: { id: true, name: true } },
+      brief: true,
+      reviewRounds: {
+        orderBy: { round: 'asc' },
+        include: { reviewer: { select: { id: true, name: true } }, comments: { orderBy: { createdAt: 'asc' }, include: { reviewer: { select: { name: true } } } } },
+      },
+      stageEvents: { orderBy: { seq: 'asc' }, include: { actor: { select: { name: true } } } },
+    },
+  });
+  if (!r) return null;
+  const open = r.reviewRounds.find((x) => x.outcome === null);
+  return {
+    id: r.id,
+    code: r.code,
+    title: r.title,
+    assetType: r.assetType as AssetType,
+    channel: r.channel,
+    priority: r.priority as Priority,
+    state: r.stage,
+    stageEnteredOn: civil(r.stageEnteredOn),
+    submittedOn: civil(r.submittedOn),
+    neededBy: civil(r.neededBy),
+    publishedOn: r.publishedOn ? civil(r.publishedOn) : null,
+    requester: r.requester,
+    producer: r.producer,
+    brief: { audience: r.brief?.audience ?? null, keyMessage: r.brief?.keyMessage ?? null, mandatories: r.brief?.mandatories ?? null, references: r.brief?.references ?? null },
+    reviewerId: r.stage === 'review' ? (open?.reviewer.id ?? null) : null,
+    rounds: r.reviewRounds.map((x) => ({
+      round: x.round,
+      reviewer: x.reviewer.name,
+      enteredOn: civil(x.enteredOn),
+      outcome: x.outcome as 'approved' | 'changes_requested' | null,
+      decidedOn: x.decidedOn ? civil(x.decidedOn) : null,
+      comments: x.comments.map((c) => ({ reviewer: c.reviewer.name, tag: c.tag, body: c.body })),
+    })),
+    events: r.stageEvents.map((e) => ({ seq: e.seq, fromStage: e.fromStage, toStage: e.toStage, on: civil(e.on), priority: e.priority as Priority, actor: e.actor.name })),
+  };
+}
+export type ItemDetail = NonNullable<Awaited<ReturnType<typeof readItem>>>;
