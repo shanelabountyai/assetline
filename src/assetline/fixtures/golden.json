@@ -1,0 +1,118 @@
+{
+  "_note": "Golden fixtures for PRD §7 worked examples. Values derived by hand in the PRD and independently recomputed (D-011). Do not edit to make a test pass.",
+  "asOfBoard": "2027-01-14",
+  "A": {
+    "isBusinessDay": [
+      { "id": "A1", "date": "2027-01-01", "expected": false },
+      { "id": "A2", "date": "2027-01-09", "expected": false }
+    ],
+    "effectiveStart": [
+      { "id": "A3", "date": "2027-01-09", "expected": "2027-01-11" },
+      { "id": "A4", "date": "2027-01-15", "expected": "2027-01-15" },
+      { "id": "A5", "date": "2027-01-17", "expected": "2027-01-19" }
+    ],
+    "between": [
+      { "id": "A6", "a": "2027-01-08", "b": "2027-01-11", "expected": 1 },
+      { "id": "A7", "a": "2027-01-15", "b": "2027-01-19", "expected": 1 },
+      { "id": "A8", "a": "2027-01-04", "b": "2027-01-29", "expected": 18 },
+      { "id": "A11a", "a": "2027-01-20", "b": "2027-01-20", "expected": 0 },
+      { "id": "A11b", "a": "2027-01-20", "b": "2027-01-15", "expected": 0 }
+    ],
+    "add": [
+      { "id": "A9", "date": "2027-01-14", "n": 3, "expected": "2027-01-20" },
+      { "id": "A10", "date": "2027-01-02", "n": 2, "expected": "2027-01-06" }
+    ]
+  },
+  "B": [
+    { "id": "B1", "stage": "brief", "priority": "standard", "enteredOn": "2027-01-04", "asOf": "2027-01-05", "age": 1, "status": "on_track", "daysOver": 0, "dueDate": "2027-01-06" },
+    { "id": "B2", "stage": "brief", "priority": "standard", "enteredOn": "2027-01-04", "asOf": "2027-01-06", "age": 2, "status": "due_today", "daysOver": 0 },
+    { "id": "B3", "stage": "brief", "priority": "standard", "enteredOn": "2027-01-04", "asOf": "2027-01-08", "age": 4, "status": "breached", "daysOver": 2 },
+    { "id": "B4", "stage": "production", "priority": "standard", "assetType": "display_banner_set", "enteredOn": "2027-01-13", "asOf": "2027-01-19", "age": 3, "status": "on_track", "daysOver": 0, "dueDate": "2027-01-21" },
+    { "id": "B5", "stage": "production", "priority": "rush", "assetType": "video_short", "enteredOn": "2027-01-22", "asOf": "2027-02-02", "age": 7, "status": "breached", "daysOver": 1, "dueDate": "2027-02-01" },
+    { "id": "B6", "stage": "review", "priority": "standard", "enteredOn": "2027-01-16", "asOf": "2027-01-19", "age": 0, "status": "on_track", "daysOver": 0, "dueDate": "2027-01-21" },
+    { "id": "B7", "stage": "review", "priority": "standard", "enteredOn": "2027-01-16", "asOf": "2027-01-21", "age": 2, "status": "due_today", "daysOver": 0 },
+    { "id": "B8", "stage": "publish", "priority": "standard", "enteredOn": "2026-12-31", "asOf": "2027-01-04", "age": 1, "status": "due_today", "daysOver": 0 },
+    { "id": "B9", "stage": "review", "priority": "rush", "enteredOn": "2027-01-07", "asOf": "2027-01-11", "age": 2, "status": "breached", "daysOver": 1 }
+  ],
+  "requiredLead": {
+    "social_post": { "standard": 8, "rush": 5 },
+    "email": { "standard": 9, "rush": 5 },
+    "display_banner_set": { "standard": 10, "rush": 6 },
+    "landing_page": { "standard": 13, "rush": 8 },
+    "video_short": { "standard": 15, "rush": 9 }
+  },
+  "C": [
+    { "id": "C1", "assetType": "social_post", "submittedOn": "2027-01-04", "neededBy": "2027-01-15", "available": 9, "result": "ok" },
+    { "id": "C2", "assetType": "landing_page", "submittedOn": "2027-01-04", "neededBy": "2027-01-15", "available": 9, "result": "needs_rush" },
+    { "id": "C3", "assetType": "video_short", "submittedOn": "2027-01-04", "neededBy": "2027-01-15", "available": 9, "result": "needs_rush" },
+    { "id": "C4", "assetType": "video_short", "submittedOn": "2027-01-04", "neededBy": "2027-01-14", "available": 8, "result": "not_feasible" },
+    { "id": "C5", "assetType": "email", "submittedOn": "2027-01-16", "neededBy": "2027-01-29", "available": 8, "result": "needs_rush" },
+    { "id": "C6", "assetType": "display_banner_set", "submittedOn": "2027-01-06", "neededBy": "2027-01-20", "available": 9, "result": "needs_rush" },
+    { "id": "C7", "assetType": "social_post", "submittedOn": "2027-01-20", "neededBy": "2027-01-19", "available": 0, "result": "not_feasible" }
+  ],
+  "D": [
+    { "id": "D1", "outcomes": ["changes_requested", "approved"], "revisionRounds": 1, "reviewRounds": 2, "excessRevisions": false, "firstPassApproval": false },
+    { "id": "D2", "outcomes": ["changes_requested", "changes_requested", "changes_requested"], "revisionRounds": 3, "reviewRounds": 3, "excessRevisions": true, "firstPassApproval": false },
+    { "id": "D3", "outcomes": ["approved"], "revisionRounds": 0, "reviewRounds": 1, "excessRevisions": false, "firstPassApproval": true },
+    { "id": "D4", "outcomes": ["changes_requested", "changes_requested", "approved"], "revisionRounds": 2, "reviewRounds": 3, "excessRevisions": false, "firstPassApproval": false }
+  ],
+  "D5": { "stage": "review", "priority": "standard", "enteredOn": "2027-01-11", "asOf": "2027-01-13", "age": 2, "status": "due_today" },
+  "E": {
+    "items": [
+      { "id": "AL-101", "stage": "brief", "priority": "standard", "stageEnteredOn": "2027-01-11" },
+      { "id": "AL-102", "stage": "brief", "priority": "standard", "stageEnteredOn": "2027-01-13" },
+      { "id": "AL-103", "stage": "production", "priority": "standard", "assetType": "social_post", "stageEnteredOn": "2027-01-08" },
+      { "id": "AL-104", "stage": "production", "priority": "standard", "assetType": "landing_page", "stageEnteredOn": "2027-01-05" },
+      { "id": "AL-105", "stage": "production", "priority": "rush", "assetType": "email", "stageEnteredOn": "2027-01-12" },
+      { "id": "AL-106", "stage": "review", "priority": "standard", "stageEnteredOn": "2027-01-07", "reviewer": "Imani K." },
+      { "id": "AL-107", "stage": "review", "priority": "standard", "stageEnteredOn": "2027-01-12", "reviewer": "Imani K." },
+      { "id": "AL-108", "stage": "review", "priority": "standard", "stageEnteredOn": "2027-01-13", "reviewer": "Theo B." },
+      { "id": "AL-109", "stage": "publish", "priority": "standard", "stageEnteredOn": "2027-01-14" }
+    ],
+    "itemExpect": {
+      "AL-101": { "age": 3, "status": "breached", "daysOver": 1 },
+      "AL-102": { "age": 1, "status": "on_track", "daysOver": 0 },
+      "AL-103": { "age": 4, "status": "breached", "daysOver": 1 },
+      "AL-104": { "age": 7, "status": "on_track", "daysOver": 0 },
+      "AL-105": { "age": 2, "status": "due_today", "daysOver": 0 },
+      "AL-106": { "age": 5, "status": "breached", "daysOver": 3 },
+      "AL-107": { "age": 2, "status": "due_today", "daysOver": 0 },
+      "AL-108": { "age": 1, "status": "on_track", "daysOver": 0 },
+      "AL-109": { "age": 0, "status": "on_track", "daysOver": 0 }
+    },
+    "E1_stages": {
+      "brief": { "items": 2, "breached": 1, "dueToday": 0, "daysOver": 1, "totalAge": 4 },
+      "production": { "items": 3, "breached": 1, "dueToday": 1, "daysOver": 1, "totalAge": 13 },
+      "review": { "items": 3, "breached": 1, "dueToday": 1, "daysOver": 3, "totalAge": 8 },
+      "publish": { "items": 1, "breached": 0, "dueToday": 0, "daysOver": 0, "totalAge": 0 }
+    },
+    "E2_order": ["review", "production", "brief", "publish"],
+    "E2_top": "review",
+    "E3_reviewers": [
+      { "key": "Imani K.", "items": 2, "breached": 1, "dueToday": 1, "daysOver": 3, "totalAge": 7 },
+      { "key": "Theo B.", "items": 1, "breached": 0, "dueToday": 0, "daysOver": 0, "totalAge": 1 }
+    ],
+    "E4_totals": { "open": 9, "breached": 3, "dueToday": 2, "onTrack": 4 }
+  },
+  "F": {
+    "cycle": [
+      { "id": "F1", "submittedOn": "2027-01-04", "publishedOn": "2027-01-15", "expected": 9 },
+      { "id": "F2", "submittedOn": "2027-01-02", "publishedOn": "2027-01-08", "expected": 4 },
+      { "id": "F3", "submittedOn": "2027-01-14", "publishedOn": "2027-01-22", "expected": 5 }
+    ],
+    "late": [{ "id": "F4", "neededBy": "2027-01-14", "publishedOn": "2027-01-15", "expected": 1 }]
+  },
+  "G": [
+    { "id": "G1", "brief": { "title": "Spring webinar promo", "assetType": "social_post", "channel": "LinkedIn", "audience": "Ops leaders", "keyMessage": "Register now", "neededBy": "2027-01-29", "requester": "u-req-1" }, "complete": true, "filled": 7, "missing": [] },
+    { "id": "G2", "brief": { "title": "Spring webinar promo", "assetType": "social_post", "channel": "LinkedIn", "neededBy": "2027-01-29", "requester": "u-req-1" }, "complete": false, "filled": 5, "missing": ["audience", "keyMessage"] },
+    { "id": "G3", "brief": { "title": "Spring webinar promo", "assetType": "social_post", "channel": "LinkedIn", "audience": "Ops leaders", "keyMessage": "   ", "neededBy": "2027-01-29", "requester": "u-req-1" }, "complete": false, "filled": 6, "missing": ["keyMessage"] }
+  ],
+  "H": {
+    "comments": [
+      { "reviewer": "Imani K.", "tag": "copy" },
+      { "reviewer": "Imani K.", "tag": "legal" },
+      { "reviewer": "Theo B.", "tag": "copy" }
+    ],
+    "templateText": "3 comments from 2 reviewers: copy 2, legal 1."
+  }
+}
