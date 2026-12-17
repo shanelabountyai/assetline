@@ -51,9 +51,12 @@ jobs:
       # assetline (D-034, D-043): its migration SQL was written by hand (no schema engine in the cloud session). Print what
       # Prisma would still change to reach prisma/schema from the migrated database. Expected: only DROPs for the billing
       # tables (removed from the schema, still in the template's migrations, D-019). Any line naming Person, Item, Brief,
-      # ReviewRound, ReviewComment or StageEvent means the hand-written SQL and the schema disagree. Printed, not gated.
-      - name: assetline — schema vs migrated database (printed)
-        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --script
+      # ReviewRound, ReviewComment or StageEvent means the hand-written SQL and the schema disagree: the gate script prints
+      # the diff and fails the job on such a line (D-067; it was printed only, D-043).
+      - name: assetline — schema vs migrated database (gated)
+        run: |
+          set -o pipefail
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema --script | node scripts/assetline/migrate-diff-gate.mjs
       - name: RLS enforce leg — app role, system URL
         if: matrix.rls == 'enforce'
         run: |

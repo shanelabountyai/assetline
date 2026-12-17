@@ -37,8 +37,10 @@ export async function readBoard(tx: Tx, orgId: string): Promise<OpenItem[]> {
   return rows.map((r) => {
     if (!isStage(r.stage)) throw new Error(`${r.code}: unexpected stage ${r.stage}`);
     const last = r.stageEvents[0];
-    // An item with no history yet (not possible through the seed) falls back to its current priority.
-    const priority = (last && last.toStage === r.stage ? last.priority : r.priority) as Priority;
+    // An item with no history yet (not possible through the seed) falls back to its current priority. An item whose latest
+    // event names another stage is inconsistent data: refuse it rather than guess which priority R14 means (D-068).
+    if (last && last.toStage !== r.stage) throw new Error(`${r.code}: stage ${r.stage} does not match its latest stage event (${last.toStage})`);
+    const priority = (last ? last.priority : r.priority) as Priority;
     const item: OpenItem = { id: r.code, stage: r.stage, priority, assetType: r.assetType as AssetType, stageEnteredOn: civil(r.stageEnteredOn) };
     const reviewer = r.stage === 'review' ? r.reviewRounds[0]?.reviewer.name : undefined;
     if (reviewer) item.reviewer = reviewer;

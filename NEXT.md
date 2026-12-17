@@ -1,5 +1,17 @@
 # NEXT — assetline
 
+## 2026-12-15 — Independent pre-merge review of PRs #3 and #4 (scheduled run, branch `phase-2`)
+
+**State changed while this ran:** Shane merged #2 and #3 at 21:53 UTC, #4 (at `418d8bb`) and #5 shortly after. The review fixes below were pushed to `phase-2` after #4 merged, so **they are in no open PR**; `origin/main` is merged into `phase-2` (conflicts only in this file and DECISIONS.md, both sides kept). Review comments on #3 and #4 hold the findings (D-065 to D-072; numbered after Phase 3's D-064).
+- Fixed on `phase-2`: `seed:assetline` refuses any non-local database (D-065); `.gitignore` `.env*.local` restored (D-066); CI `migrate diff` step fails on an assetline table (D-067); store refuses stage/event drift (D-068); org-delete cascade test (D-069); D-042 wording (D-070).
+- Left for Shane (D-071, D-072): the database does not stop a child row pointing at another org's `Item`/`Person` (now needs a new migration); D-028; seed re-run drift; derived-name regex.
+- `main` was red on `c89fc57` (after #2 + #3, before #4): `npm run typecheck` TS5097/TS2532 in `src/assetline/**`, and `foundation:check-modules`. Green again from `4424280` (#4 brings D-027/D-028).
+- Local gate on `phase-2` with main merged: see the PR #4 review comment.
+
+**You:**
+- You: open a pull request `phase-2` → `main` for the review fixes (this run opens no PR). CI runs only on pull requests and `main`, so the fixes have not run in CI.
+- You: decide D-071 (1): composite `(orgId, id)` foreign keys (new migration) or a trigger, or accept the template's app-layer `ref()` check.
+
 ## 2026-12-15 — Phase 3: intake form, board, item detail (unattended run, branch `phase-3`, draft PR #5 → `phase-2`)
 
 **No new migration** (D-061). Plan: `docs/assetline/PHASE-3-PLAN.md` (with the design brief); decisions D-045 to D-064.

@@ -149,4 +149,35 @@ describe('seed:assetline', () => {
     expect(r.status).not.toBe(0);
     expect(r.stderr).toMatch(/Refusing a cloud database/);
   });
+
+  // Review fixes (D-065, D-068, D-069).
+  it('refuses a non-local database that is not one of the three named cloud hosts, and writes nothing (D-065)', async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf();
+    const before = await counts(orgId);
+    const rest = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'VERCEL_ENV' && k !== 'ALLOW_CLOUD_DB')) as NodeJS.ProcessEnv;
+    const r = spawnSync('npx', ['tsx', 'scripts/assetline/seed.ts'], {
+      encoding: 'utf8',
+      env: { ...rest, DATABASE_URL: 'postgresql://u:p@db.internal:5432/db', DIRECT_URL: 'postgresql://u:p@db.internal:5432/db', VERCEL_ENV: 'preview' },
+    });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/Refusing a non-local database/);
+    expect(await counts(orgId)).toEqual(before);
+  });
+
+  it('the store refuses an item whose stage disagrees with its latest stage event, instead of guessing R14 (D-068)', async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf();
+    const it0 = ITEMS.find((i) => i.events.at(-1)!.to === 'brief')!;
+    await db.item.update({ where: { orgId_code: { orgId, code: it0.code } }, data: { stage: 'production', priority: it0.priority === 'rush' ? 'standard' : 'rush' } });
+    await expect(loadBoard(orgId)).rejects.toThrow(new RegExp(`${it0.code}: stage production does not match its latest stage event \\(brief\\)`));
+  });
+
+  it('deleting the org removes every assetline row; StageEvent stays append-only while its org exists (D-069)', async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf();
+    await expect(db.stageEvent.deleteMany({ where: { orgId } })).rejects.toThrow();
+    await db.org.delete({ where: { id: orgId } });
+    expect(await counts(orgId)).toMatchObject({ people: 0, items: 0, briefs: 0, reviewRounds: 0, reviewComments: 0, stageEvents: 0 });
+  });
 });
