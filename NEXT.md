@@ -26,10 +26,10 @@
 
 Migration on existing data, locally: old schema + `seed:assetline` (5 people, 9 items, 9 briefs, 5 rounds, 2 comments, 23 stage events), then the new migration applied with no error and the seed re-ran. With one cross-org `producerId` planted first, it stopped with `23503` and rolled back (D-079).
 
-**CI on the draft PR:** CI_RESULT_PLACEHOLDER
+**CI on the draft PR:** head `0a61c6e`: `ci (off)` success, `modules-removed` success, `engine` success. In `ci (off)` on Postgres 17: `prisma migrate deploy` applied `20261218000000_assetline_composite_fks` ("All migrations have been successfully applied"); the gated `migrate diff` printed only the billing `DROP`s and "assetline: no difference for the six assetline tables."; vitest 52 files / 475 passed / 26 skipped; Playwright 18 passed. This entry's own commit comes after that head: see the PR for its run.
 
 **Not verified**
-- Whether the hand-written SQL equals what Prisma derives from the schema: only CI's gated `migrate diff` step answers that (see CI above).
+- Locally, whether the hand-written SQL equals what Prisma derives from the schema (no schema engine here). CI's gated `migrate diff` step answered it: no difference (see CI above).
 - Postgres 17 behaviour locally (16.15 here; CI runs 17).
 - Playwright was not run locally (CI runs it).
 - No hosted database exists for assetline as far as any run knows, so nothing was migrated anywhere but the local and CI test databases.
