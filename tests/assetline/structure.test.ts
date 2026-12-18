@@ -41,9 +41,28 @@ describe('assetline schema', () => {
     }
   });
 
-  it('is one migration with the append-only trigger on StageEvent', () => {
-    expect(assetlineMigrations).toHaveLength(1);
-    expect(migrationSql).toMatch(/CREATE TRIGGER "StageEvent_append_only"\s+BEFORE UPDATE OR DELETE ON "StageEvent"/);
+  // Was "is one migration" (toHaveLength(1)) through Phase 3. D-073 adds a second one by Shane's decision, and the first
+  // is on main and never edited, so the exact list is pinned instead (D-076): a third migration still fails here.
+  it('is the init migration, with the append-only trigger on StageEvent, plus the D-073 composite foreign keys', () => {
+    expect(assetlineMigrations).toEqual(['20261215000000_assetline_init', '20261218000000_assetline_composite_fks']);
+    const init = readFileSync('prisma/migrations/20261215000000_assetline_init/migration.sql', 'utf8');
+    expect(init).toMatch(/CREATE TRIGGER "StageEvent_append_only"\s+BEFORE UPDATE OR DELETE ON "StageEvent"/);
+    // The second migration only swaps keys: it must not touch the trigger, a policy, a CHECK or a column.
+    const fks = readFileSync('prisma/migrations/20261218000000_assetline_composite_fks/migration.sql', 'utf8').replace(/^--.*$/gm, '');
+    expect(fks).not.toMatch(/TRIGGER|POLICY|ROW LEVEL SECURITY|CHECK|COLUMN|DROP TABLE|CREATE TABLE/i);
+  });
+
+  // D-073: every relation to Item or Person in the schema is on (orgId, <ref>) -> (orgId, id), and the migration adds a
+  // foreign key of the same shape for each. Text checks; tests/integration/assetline-composite-fks.test.ts asks the database.
+  it('references Item and Person only by (orgId, id)', () => {
+    const relations = [...schema.matchAll(/^\s+\w+\s+(Item|Person)\??\s+@relation\((.*)\)\s*$/gm)].map(([, parent = '', args = '']) => ({ parent, args }));
+    expect(relations).toHaveLength(9);
+    for (const r of relations) expect(r.args, r.args).toMatch(/fields: \[orgId, \w+\], references: \[orgId, id\]/);
+    const added = [...migrationSql.matchAll(/ADD CONSTRAINT "(\w+)" FOREIGN KEY \("orgId", "\w+"\) REFERENCES "(?:Item|Person)"\("orgId", "id"\)/g)].map((m) => m[1]);
+    expect(added.sort()).toEqual([
+      'Brief_orgId_itemId_fkey', 'Item_orgId_producerId_fkey', 'Item_orgId_requesterId_fkey', 'ReviewComment_orgId_itemId_fkey', 'ReviewComment_orgId_reviewerId_fkey',
+      'ReviewRound_orgId_itemId_fkey', 'ReviewRound_orgId_reviewerId_fkey', 'StageEvent_orgId_actorId_fkey', 'StageEvent_orgId_itemId_fkey',
+    ]);
   });
 });
 
