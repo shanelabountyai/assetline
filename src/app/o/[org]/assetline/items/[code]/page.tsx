@@ -44,8 +44,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const rounds = summarizeRounds(decided);
   // The assist (PHASE-4-PLAN, D-085 to D-089): a summary of every round's comments and, while the brief is incomplete, what
   // to ask the requester. The fake model's fixture text only when AI_ENABLED=1; otherwise the template. Neither sets anything.
-  const summary = commentSummaryFor(item.code, item.rounds.flatMap((r) => r.comments));
-  const gap = complete.complete ? null : briefGapFor(item.code, complete.missing);
+  const summary = commentSummaryFor(ctx.slug, item.code, item.rounds.flatMap((r) => r.comments));
+  const gap = complete.complete ? null : briefGapFor(ctx.slug, item.code, complete.missing);
 
   return (
     <Frame ctx={ctx} viewer={viewer} current="item" title={<>{item.code} · {item.title}</>} asOf={asOf}>
@@ -119,9 +119,11 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           <section aria-labelledby="rounds">
             <h2 id="rounds">Review rounds</h2>
             <p data-rounds>{rounds.reviewRounds} decided · {rounds.revisionRounds} revision {rounds.revisionRounds === 1 ? 'round' : 'rounds'} · first-pass approval {decided.length ? yesNo(rounds.firstPassApproval) : '—'}{rounds.excessRevisions ? ' · excess revisions' : ''}</p>
-            <div className="al-assist" data-summary={summary.source}>
-              <p><span className="al-chip" data-source-label>{summary.source === 'model' ? SOURCE_LABEL.model : SOURCE_LABEL.summary}</span> <span data-summary-text>{summary.text}</span></p>
-            </div>
+            {item.rounds.length > 0 && (
+              <div className="al-assist" data-summary={summary.source}>
+                <p><span className="al-chip" data-source-label>{summary.source === 'model' ? SOURCE_LABEL.model : SOURCE_LABEL.summary}</span> <span data-summary-text>{summary.text}</span></p>
+              </div>
+            )}
             {item.rounds.length === 0 ? <p className="al-note">No review rounds yet.</p> : (
               <div className="al-scroll">
                 <table className="al-rows">

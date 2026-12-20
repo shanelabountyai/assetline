@@ -57,10 +57,15 @@ describe('assetline pages refuse another org (INV-01)', () => {
     expect(got).toEqual({ board: 'notFound', new: 'notFound', item: 'notFound', bottlenecks: 'notFound' });
   });
 
-  it('item detail is notFound for a code that exists only in another org, from the viewer’s own org', async () => {
+  it('item detail is notFound for a code that exists only in another org, though the viewer’s own org has items', async () => {
     const w = await world();
+    // The other org gets assetline data of its own (one item, AL-001), so the miss is about the code, not an empty org.
+    const p = await db.person.create({ data: { orgId: w.other.id, name: 'O Req', email: 'o-req@example.test', role: 'requester' } });
+    const d = (s: string) => new Date(`${s}T00:00:00Z`);
+    await db.item.create({ data: { orgId: w.other.id, code: 'AL-001', title: 'Other item', assetType: 'email', channel: 'email', priority: 'standard', requesterId: p.id, stage: 'brief', stageEnteredOn: d('2027-01-04'), submittedOn: d('2027-01-04'), neededBy: d('2027-01-29') } });
     await signInAs(w.outsider.id, { mfa: true });
-    expect(await outcome(pages('other', 'AL-107').item())).toBe('notFound');
+    expect(await outcome(pages('other', 'AL-001').item())).toBe('ok'); // control: its own code opens
+    expect(await outcome(pages('other', 'AL-107').item())).toBe('notFound'); // AL-107 exists only in the demo org
   });
 
   it('control: the same four pages open for a member of the org', async () => {

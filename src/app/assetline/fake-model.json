@@ -1,9 +1,13 @@
 {
-  "note": "Fixture text for assetline's fake model (PHASE-4-PLAN, D-086). Written by hand for the synthetic demo; no model produced it and no model is called. Every text starts with [Fake model fixture].",
+  "note": "Fixture text for assetline's fake model (PHASE-4-PLAN, D-086, D-097). Written by hand for the synthetic demo; no model produced it and no model is called. Keyed by org slug, then item code: item codes are unique only within an org. Every text starts with [Fake model fixture].",
   "summary": {
-    "AL-107": "[Fake model fixture] Round 1 asked for two changes: a shorter headline on slide two (copy) and a trademark notice on the last slide (legal)."
+    "acme": {
+      "AL-107": "[Fake model fixture] Round 1 asked for two changes: a shorter headline on slide two (copy) and a trademark notice on the last slide (legal)."
+    }
   },
   "briefGap": {
-    "AL-102": "[Fake model fixture] The brief has no key message yet. Ask Lena S. for the one line new sign-ups should remember from the post."
+    "acme": {
+      "AL-102": "[Fake model fixture] The brief has no key message yet. Ask Lena S. for the one line new sign-ups should remember from the post."
+    }
   }
 }
