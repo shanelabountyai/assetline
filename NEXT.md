@@ -38,7 +38,7 @@
 
 Note: the first base vitest run failed 4 INV-34 export tests because the hand-built test database had no `_prisma_migrations` table; after adding it (as D-022 describes) base passed. Environment only, no code change.
 
-**CI:** see the PR (filled in after the run polls it).
+**CI on draft PR #9:** Head `68f22c6`: `ci (off)` success (`prisma migrate deploy` on Postgres 17; gated `migrate diff` printed only the expected billing `DROP`s; vitest 53 files / 481 passed / 26 skipped; Playwright 20 passed), `modules-removed` success, `engine` success. A later head with only this NEXT.md/PR text update: see the checks tab.
 
 **Reviewer:** fresh agent (diff + plan only): **0 MUST-FIX**, 2 SHOULD-FIX (both fixed), 4 NIT (2 fixed; `<th scope="row">` left for Phase 5; "Template suggestion" label extension recorded) — D-097.
 
