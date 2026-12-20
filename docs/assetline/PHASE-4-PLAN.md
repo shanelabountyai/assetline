@@ -73,7 +73,7 @@ model's fixture reply (D-085, D-086).
 | J5 | seeded board E at 2027-01-14 (store) | AL-107 round 1 `changes_requested`, round 2 open (an open round has no outcome and does not count) | one row: AL-107, 1 revision, 1 decided round, no flag |
 
 **K. Brief-gap suggestion** — `briefGapSuggestion(missing, { aiEnabled, model })`. Template text:
-`Missing N of 7 field(s): <labels>. Ask the requester: <questions>` with the labels and questions in R12 field order.
+`Missing N of 7 fields: <labels>. Ask the requester: <questions>` with the labels and questions in R12 field order.
 Questions (data, `BRIEF_GAP_QUESTIONS`): title "What should the asset be called?", asset type "Which asset type is it?",
 channel "Where will it run?", audience "Who is it for?", key message "What one thing should they take away?", needed by
 "When is it needed?", requester "Who is asking for it?". With nothing missing: `Brief complete: nothing to ask.` and the
@@ -90,7 +90,7 @@ model is not called.
 | K7 | `keyMessage` / on, model returns "   " | template, same text as K1 |
 | K8 | `keyMessage` / off, model given | template, same text as K1; model not called |
 
-Note on "N of 7 fields": the 7 is `REQUIRED_BRIEF_FIELDS.length`, and "field" is singular for N = 1 (K1).
+Note on "N of 7 fields": the 7 is `REQUIRED_BRIEF_FIELDS.length`; "fields" stays plural for N = 1, as in K1 and the Phase 3 "N of 7 fields" line (corrected in this run, D-096: the first draft of this note said singular and contradicted K1).
 
 **L. Seeded data through the app (store + assist)**
 
