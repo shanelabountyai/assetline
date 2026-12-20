@@ -1,5 +1,63 @@
 # NEXT — assetline
 
+## 2026-12-20 — Phase 4: bottleneck views and AI assist (unattended run, branch `phase-4`, draft PR → `main`)
+
+**No migration, no Prisma schema change, no new dependency** (D-093). Plan: `docs/assetline/PHASE-4-PLAN.md`; decisions
+**D-081 to D-097** (D-074 to D-080 live on open PR #8 and are skipped here, D-081). Ran on `claude-opus-5-5` (D-082).
+
+**Built (4 of 4 Phase 4 items)**
+- **Stage and reviewer bottleneck tables (R11)**: new page `/o/[org]/assetline/bottlenecks` (tab "Bottlenecks"), rank, items, breached, due today, days over SLA, total age; top-bottleneck sentence ("No bottleneck: …" when none). From the Phase 1 `boardView`, unchanged.
+- **Revision-churn list (R8)**: same page; new pure engine function `revisionChurn` (`src/assetline/engine/churn.ts`); open items with ≥ 1 revision round, most first, then code; `Excess revisions` above the limit of 2.
+- **Review-comment summary (R13)** on item detail, over all rounds, labelled "AI-assisted (fake model in demo)" or "Template summary". **AI on only when `AI_ENABLED=1`** (D-085); the only model is a fake returning fixture text (`src/app/assetline/fake-model.json`, keyed by org slug and item code, D-097); not routed through `withBudget` (D-087).
+- **Brief-gap suggestion** on item detail while the brief is incomplete: new pure engine function `briefGapSuggestion` with the questions as data (`src/assetline/engine/briefgap.ts`), same fallback; labelled; sets nothing, no apply button (D-089).
+- Store read `readChurn`; `src/app/assetline/assist.ts`; 3 CSS rules. Reading needs no product role (D-092).
+
+**Exit criteria (PHASE-4-PLAN) — evidence**
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | Gate green | table below; CI on the PR |
+| 2 | J1–J4, K1–K8 engine tests; 64 Phase 1 tests still pass; `golden.json` unchanged | `node --test` 78/78 (64 + 14); `git diff origin/main -- src/assetline/fixtures` empty |
+| 3 | Tables through the store reproduce golden E1–E3 | `assetline-store.test.ts` L1; on the page: `assetline-pages.test.ts` (rendered) and `e2e/assetline.spec.ts` |
+| 4 | Every page's cross-org refusal | `tests/integration/assetline-pages.test.ts`: board, new, item, bottlenecks → `notFound()` for another org's member; item → `notFound()` for a code only in another org (mutation check: dropping `orgId` from `readItem` fails it) |
+| 5 | Labels; flag off renders template; flag on tested with the fake only | `tests/assetline/assist.test.ts` (11), pages test, Playwright (server runs with `AI_ENABLED` unset) |
+| 6 | 390 px light/dark, no sideways scroll, axe | Playwright now also covers bottlenecks and AL-102 item detail: axe **0 violations** (local) |
+| 7 | No migration/schema/dependency; engine changes additive | `git diff origin/main --stat -- src/assetline/engine prisma package.json package-lock.json src/core src/modules tests/invariants`: only `briefgap.ts`, `churn.ts` (new) and 2 export lines in `index.ts` |
+
+**Gate (local, Node 22.23.5, PostgreSQL 16.15 via the psql stand-in of D-022/D-095)** — before = `main` `5675679`, after = this branch's head before the NEXT.md commit (`eb69f33`)
+| Command | Before | After |
+|---|---|---|
+| `npm ci` | exit 1: `prisma generate` 403 (`binaries.prisma.sh`); client generated with the local stub (D-022, not committed) | same |
+| `npm run lint` | 0 (0 errors, 1 template warning) | 0 (same warning) |
+| `npm run typecheck` | 0 | 0 |
+| `npx vitest run` (what `npm test` runs, CI env names, RLS off) | 0: 51 files, 462 passed, 26 skipped | 0: 53 files, 481 passed, 26 skipped |
+| `npm run build` | 0 | 0 |
+| `npm run foundation:drift` | clean (modules removed: billing) | clean (modules removed: billing) |
+| `node --test 'src/assetline/__tests__/*.test.ts'` | 64/64 | 78/78 |
+| engine `tsc -p src/assetline/tsconfig.json` | — | 0 |
+| `npx playwright test` (session Chromium, Playwright 1.63.0) | not run at base | 0: 20 passed (13 template + 7 assetline) |
+
+Note: the first base vitest run failed 4 INV-34 export tests because the hand-built test database had no `_prisma_migrations` table; after adding it (as D-022 describes) base passed. Environment only, no code change.
+
+**CI:** see the PR (filled in after the run polls it).
+
+**Reviewer:** fresh agent (diff + plan only): **0 MUST-FIX**, 2 SHOULD-FIX (both fixed), 4 NIT (2 fixed; `<th scope="row">` left for Phase 5; "Template suggestion" label extension recorded) — D-097.
+
+**Not verified**
+- Postgres 17 locally (16.15 here; CI uses 17). The RLS enforce leg was not run locally this time and is not in CI (repo variable `RLS_ENFORCE` unset).
+- The `AI_ENABLED=1` path in a running app (unit and integration tests only; Playwright runs with the flag unset).
+- A screen reader or a manual keyboard walk-through: the axe scan is a scan, not an audit.
+
+**Open (defaults in force; PHASE-4-PLAN open questions 1–6)**
+- Flag = `AI_ENABLED=1` only; churn = open items only; one summary per item; suggestion on item detail only; no comment writing; fake not through `withBudget`.
+
+**Merge order with PR #8:** PR #8 (`d073-composite-fks`, migration) first, by Shane. Then merge `main` into `phase-4`: the two share only `NEXT.md` and `docs/assetline/DECISIONS.md` (both append-only; keep both sides, rows D-074–D-080 then D-081–D-097). Phase 4 adds no write, so PR #8's composite keys do not change any Phase 4 code; CI on the merged head is the check. Merging this PR first also works; then PR #8 takes the same two-file merge.
+
+**You:**
+- You: merge PR #8 first, then this PR after `main` is merged into `phase-4` and CI is green (no migration here, so merge-if-green may take it once PR #8 is in).
+- You: try it: `npm run db:setup && npm run seed:assetline && npm run dev`, sign in at `/demo` as `owner@acme.demo.test`, open `/o/acme/assetline/bottlenecks?asOf=2027-01-14`; then `AI_ENABLED=1 npm run dev` and open `/o/acme/assetline/items/AL-107?asOf=2027-01-14` to see the fake model's labelled text.
+- You: decide PHASE-4-PLAN open questions 1–6 (defaults stand otherwise), and say whether Phase 5 should include the my-queue view (D-094).
+- You: set the repo variable `RLS_ENFORCE=1` if CI should run the RLS enforce leg.
+
 ## 2026-12-15 — Independent pre-merge review of PRs #3 and #4 (scheduled run, branch `phase-2`)
 
 **State changed while this ran:** Shane merged #2 and #3 at 21:53 UTC, #4 (at `418d8bb`) and #5 shortly after. The review fixes below were pushed to `phase-2` after #4 merged, so **they are in no open PR**; `origin/main` is merged into `phase-2` (conflicts only in this file and DECISIONS.md, both sides kept). Review comments on #3 and #4 hold the findings (D-065 to D-072; numbered after Phase 3's D-064).

@@ -34,7 +34,7 @@ Prisma models from PRD §5 (`Item`, `Brief`, `ReviewRound`, `ReviewComment`, `St
 
 Intake form with live lead-time (R9) and completeness (R12) results; board grouped by stage with SLA status words; item detail with stage history and the counted dates behind each age (design rule 3).
 
-## Phase 4 — Bottleneck views and AI assist
+## Phase 4 — Bottleneck views and AI assist (built 2026-12-20 on `phase-4`; plan [PHASE-4-PLAN.md](./PHASE-4-PLAN.md), D-081 to D-097)
 
 Stage and reviewer bottleneck tables (R11); revision-churn list (R8); review-comment summary wired to the template's AI flag with the fake model; brief-gap suggestion with the same fallback pattern.
 
