@@ -108,7 +108,7 @@ function GroupTable({ rows, name, label, kind }: { rows: GroupRow[]; name: strin
         <tbody>
           {rows.map((r, i) => (
             <tr key={r.key} data-group={kind} data-key={r.key}>
-              <td className="al-num" data-rank={i + 1}>{i + 1}</td>
+              <td data-label="Rank" className="al-num" data-rank={i + 1}>{i + 1}</td>
               <td data-label={name}>{label(r.key)}</td>
               <td data-label="Items" className="al-num" data-items={r.items}>{r.items}</td>
               <td data-label="Breached" className="al-num" data-breached={r.breached}>{r.breached}</td>
