@@ -29,11 +29,11 @@ export type AsOf = ReturnType<typeof asOfFrom>;
 /** Keeps a chosen as-of date on links between assetline pages. */
 export const withAsOf = (href: string, a: AsOf) => (a.chosen ? `${href}?asOf=${a.asOf}` : href);
 
-const TABS = [['', 'Board'], ['new', 'New request']] as const;
+const TABS = [['', 'Board'], ['bottlenecks', 'Bottlenecks'], ['new', 'New request']] as const;
 
 /** The page frame: assetline tabs, the viewer's product role, the h1 and the as-of line. */
 export function Frame({ ctx, viewer, current, title, asOf, children }: {
-  ctx: OrgCtx; viewer: Viewer | null; current: '' | 'new' | 'item'; title: React.ReactNode; asOf?: AsOf; children: React.ReactNode;
+  ctx: OrgCtx; viewer: Viewer | null; current: '' | 'new' | 'item' | 'bottlenecks'; title: React.ReactNode; asOf?: AsOf; children: React.ReactNode;
 }) {
   const base = `/o/${ctx.slug}/assetline`;
   return (

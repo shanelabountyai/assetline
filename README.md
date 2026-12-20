@@ -11,7 +11,7 @@ A **Content Supply Chain Board** for an in-house marketing creative/content team
 - **No statistics, benchmarks or testimonials.** SLA values are illustrative defaults, not industry benchmarks.
 - **AI assist is off by default** and, when on, uses a fake model with a deterministic template fallback. No live model calls.
 - **Not deployed.** No hosting project, domain, environment values or secrets exist for assetline.
-- **Status:** PRD, pure rule engines with tests, the saas-foundation v1.7.0 app shell (`billing` removed), assetline's database schema with a synthetic demo seed (branch `phase-2`), and the intake form, board and item detail (branch `phase-3`) exist. Bottleneck views and the AI assist are Phase 4.
+- **Status:** PRD, pure rule engines with tests, the saas-foundation v1.7.0 app shell (`billing` removed), assetline's database schema with a synthetic demo seed (branch `phase-2`), the intake form, board and item detail (branch `phase-3`), and the bottleneck views with a fake-model assist that is off by default (branch `phase-4`) exist. Polish and the accessibility pass are Phase 5.
 
 ## Where to look
 
