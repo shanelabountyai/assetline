@@ -1,5 +1,49 @@
 # NEXT — assetline
 
+## 2026-12-18 — D-073: composite (orgId, id) foreign keys (unattended run, branch `d073-composite-fks`, draft PR → `main`)
+
+**Built** (decisions D-074 to D-080; no engine, fixture, SLA rule or score touched)
+- `prisma/schema/assetline.prisma`: `Person` and `Item` are unique on `(orgId, id)`; all 9 relations to them (Item.requesterId, Item.producerId, Brief.itemId, ReviewRound.itemId, ReviewRound.reviewerId, ReviewComment.itemId, ReviewComment.reviewerId, StageEvent.itemId, StageEvent.actorId) are on `(orgId, <ref>)` → `(orgId, id)`, each with its old `onDelete`. `Brief` also gets `@@unique([orgId, itemId])` because Prisma's one-to-one rule asks for it (D-074). `Item.producer` validated as an optional composite relation, so no fallback was needed (D-077). `ReviewComment`'s `(itemId, round)` key is unchanged (D-075).
+- `prisma/migrations/20261218000000_assetline_composite_fks/migration.sql` (new, by hand; the init migration is untouched): 3 unique indexes, 9 single-column keys dropped, 9 composite keys added.
+- `tests/integration/assetline-composite-fks.test.ts` (new, written first): 9 cross-org cases (one per relation, each naming the constraint that must refuse it), 1 cross-org UPDATE of `Item.producerId`, 2 same-org cases. Before the schema change: 10 failed, 2 passed. After: 12 passed.
+- `tests/assetline/structure.test.ts`: "is one migration" now pins the exact list of two and adds a 9-relation check (D-076). **This is the one existing test whose expectation changed.**
+- `writes.ts`, `store.ts` and `seed.ts`: no change needed (D-078).
+
+**Gate (cloud session, PostgreSQL 16.15, migrations applied with `psql`, D-080)**
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm ci` | 1 | `postinstall` `prisma generate`: `binaries.prisma.sh` 403; `node_modules/` installed; client generated with a local stub (not committed) |
+| `npm run lint` | 0 | 0 errors, 1 warning (`src/app/org-hooks.ts` 8:39, same on `main`) |
+| `npm run typecheck` | 0 | |
+| `npx vitest run` (RLS off) | 0 | 52 files; 475 passed, 26 skipped (`main` before this branch: 51 files; 462 passed, 26 skipped) |
+| `npx vitest run` (RLS enforce, `app_rw`) | 0 | 52 files; 500 passed, 1 skipped |
+| `npm run build` | 0 | |
+| `npm run foundation:drift` | 0 | `clean against v1.7.0 (modules removed: billing)` |
+| `node --test 'src/assetline/__tests__/*.test.ts'` | 0 | 64 passed, 0 failed |
+| `npx prisma validate` | 0 | `The schemas at prisma/schema are valid` |
+| `npx prisma migrate deploy`, gated `prisma migrate diff` (D-067) | not run | no schema engine here; CI is the check |
+
+Migration on existing data, locally: old schema + `seed:assetline` (5 people, 9 items, 9 briefs, 5 rounds, 2 comments, 23 stage events), then the new migration applied with no error and the seed re-ran. With one cross-org `producerId` planted first, it stopped with `23503` and rolled back (D-079).
+
+**CI on the draft PR:** head `0a61c6e`: `ci (off)` success, `modules-removed` success, `engine` success. In `ci (off)` on Postgres 17: `prisma migrate deploy` applied `20261218000000_assetline_composite_fks` ("All migrations have been successfully applied"); the gated `migrate diff` printed only the billing `DROP`s and "assetline: no difference for the six assetline tables."; vitest 52 files / 475 passed / 26 skipped; Playwright 18 passed. This entry's own commit comes after that head: see the PR for its run.
+
+**2026-12-24, review fix (D-098):** the independent review of PR #8 found the migration validated nothing when run by a table owner without `BYPASSRLS` (reproduced here: bad row kept, key marked valid). The migration now starts with `SET LOCAL row_security = off;`, pinned by `structure.test.ts`. Local re-run: lint 0 errors, typecheck 0, vitest 52 files / 475 passed / 26 skipped. CI on the new head: see the PR.
+
+**Not verified**
+- Locally, whether the hand-written SQL equals what Prisma derives from the schema (no schema engine here). CI's gated `migrate diff` step answered it: no difference (see CI above).
+- Postgres 17 behaviour locally (16.15 here; CI runs 17).
+- Playwright was not run locally (CI runs it).
+- No hosted database exists for assetline as far as any run knows, so nothing was migrated anywhere but the local and CI test databases.
+
+**You:**
+- You: review `prisma/migrations/20261218000000_assetline_composite_fks/migration.sql` and the changed assertion in `tests/assetline/structure.test.ts` (D-076).
+- You: merge the draft PR if you agree (it touches a migration, so no run merges it). assetline is not deployed anywhere; merging deploys nothing.
+- You: before merging, on each local database as the owner or superuser, run the cross-org check query from the 2026-12-24 review comment on PR #8 and expect 0 rows.
+- You: on your laptop after merging, `npm run db:migrate:test` and `npx prisma migrate deploy` for the dev database. Run them as the owner role (superuser or `BYPASSRLS`): a role without it is refused with "query would be affected by row-level security policy" (D-098).
+- You: if a deploy stops with `23503`, a local row points across orgs (D-079): fix the row, run `npx prisma migrate resolve --rolled-back 20261218000000_assetline_composite_fks` (the next deploy stops with P3009 until you do), then deploy again.
+- You: D-080 records that this run fetched the public `v1.7.0` tag of `saas-foundation` for `foundation:drift` although that repository is not attached to the task; attach it if you want that to be in scope.
+
 ## 2026-12-15 — Independent pre-merge review of PRs #3 and #4 (scheduled run, branch `phase-2`)
 
 **State changed while this ran:** Shane merged #2 and #3 at 21:53 UTC, #4 (at `418d8bb`) and #5 shortly after. The review fixes below were pushed to `phase-2` after #4 merged, so **they are in no open PR**; `origin/main` is merged into `phase-2` (conflicts only in this file and DECISIONS.md, both sides kept). Review comments on #3 and #4 hold the findings (D-065 to D-072; numbered after Phase 3's D-064).
