@@ -28,6 +28,8 @@ Migration on existing data, locally: old schema + `seed:assetline` (5 people, 9 
 
 **CI on the draft PR:** head `0a61c6e`: `ci (off)` success, `modules-removed` success, `engine` success. In `ci (off)` on Postgres 17: `prisma migrate deploy` applied `20261218000000_assetline_composite_fks` ("All migrations have been successfully applied"); the gated `migrate diff` printed only the billing `DROP`s and "assetline: no difference for the six assetline tables."; vitest 52 files / 475 passed / 26 skipped; Playwright 18 passed. This entry's own commit comes after that head: see the PR for its run.
 
+**2026-12-24, review fix (D-098):** the independent review of PR #8 found the migration validated nothing when run by a table owner without `BYPASSRLS` (reproduced here: bad row kept, key marked valid). The migration now starts with `SET LOCAL row_security = off;`, pinned by `structure.test.ts`. Local re-run: lint 0 errors, typecheck 0, vitest 52 files / 475 passed / 26 skipped. CI on the new head: see the PR.
+
 **Not verified**
 - Locally, whether the hand-written SQL equals what Prisma derives from the schema (no schema engine here). CI's gated `migrate diff` step answered it: no difference (see CI above).
 - Postgres 17 behaviour locally (16.15 here; CI runs 17).
@@ -37,7 +39,9 @@ Migration on existing data, locally: old schema + `seed:assetline` (5 people, 9 
 **You:**
 - You: review `prisma/migrations/20261218000000_assetline_composite_fks/migration.sql` and the changed assertion in `tests/assetline/structure.test.ts` (D-076).
 - You: merge the draft PR if you agree (it touches a migration, so no run merges it). assetline is not deployed anywhere; merging deploys nothing.
-- You: on your laptop after merging, `npm run db:migrate:test` and `npx prisma migrate deploy` for the dev database; if either stops with `23503`, a local row points across orgs (D-079).
+- You: before merging, on each local database as the owner or superuser, run the cross-org check query from the 2026-12-24 review comment on PR #8 and expect 0 rows.
+- You: on your laptop after merging, `npm run db:migrate:test` and `npx prisma migrate deploy` for the dev database. Run them as the owner role (superuser or `BYPASSRLS`): a role without it is refused with "query would be affected by row-level security policy" (D-098).
+- You: if a deploy stops with `23503`, a local row points across orgs (D-079): fix the row, run `npx prisma migrate resolve --rolled-back 20261218000000_assetline_composite_fks` (the next deploy stops with P3009 until you do), then deploy again.
 - You: D-080 records that this run fetched the public `v1.7.0` tag of `saas-foundation` for `foundation:drift` although that repository is not attached to the task; attach it if you want that to be in scope.
 
 ## 2026-12-15 — Independent pre-merge review of PRs #3 and #4 (scheduled run, branch `phase-2`)

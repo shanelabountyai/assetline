@@ -8,6 +8,13 @@
 -- RLS policy. "ReviewComment_itemId_round_fkey" stays as it is (D-075). ADD CONSTRAINT validates the rows already in
 -- the table: if any existing row points across orgs, this migration fails on that statement and changes nothing (it
 -- runs in one transaction), which is the intended answer to such a row.
+--
+-- That validation must see every row. The six tables FORCE row-level security, so a migrating role that owns them
+-- without BYPASSRLS would validate only the rows its policy shows (none, with no app.org_id set), keep a cross-org row
+-- and still mark the key valid (review of PR #8, D-098). With row_security off for this transaction such a role gets
+-- "query would be affected by row-level security policy" instead and nothing changes; a superuser or BYPASSRLS role
+-- (the documented owner, and CI) is not affected.
+SET LOCAL row_security = off;
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Person_orgId_id_key" ON "Person"("orgId", "id");

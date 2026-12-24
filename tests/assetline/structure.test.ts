@@ -50,6 +50,8 @@ describe('assetline schema', () => {
     // The second migration only swaps keys: it must not touch the trigger, a policy, a CHECK or a column.
     const fks = readFileSync('prisma/migrations/20261218000000_assetline_composite_fks/migration.sql', 'utf8').replace(/^--.*$/gm, '');
     expect(fks).not.toMatch(/TRIGGER|POLICY|ROW LEVEL SECURITY|CHECK|COLUMN|DROP TABLE|CREATE TABLE/i);
+    // Its first statement turns row_security off for the transaction, so the keys are validated against every row (D-098).
+    expect(fks.trim().split(';')[0]).toBe('SET LOCAL row_security = off');
   });
 
   // D-073: every relation to Item or Person in the schema is on (orgId, <ref>) -> (orgId, id), and the migration adds a
