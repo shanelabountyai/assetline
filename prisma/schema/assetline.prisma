@@ -2,6 +2,9 @@
 // days-over, rounds-count or bottleneck column; those are computed on read by src/assetline/engine
 // (tests/assetline/structure.test.ts scans for one). SLA policy and holidays are data in engine/policy.ts (D-030).
 // Closed sets are String columns with CHECK constraints in the migration (D-029). Dates are @db.Date (D-040).
+// Tenancy in the keys (D-073): Person and Item are unique on (orgId, id), and every relation to either one is on
+// (orgId, <ref>) -> (orgId, id), so the database refuses a row in one org that points at a parent in another. Writes
+// still pass plain scalar ids (orgId, itemId, ...); orgId simply takes part in both the Org key and the parent key.
 
 /// A person on the content team and their assetline product role (PRD §2, D-021, D-031): requester | producer |
 /// reviewer | ops_lead. Not a sign-in; linking to a User comes with Phase 3. Email stored lower-cased.
@@ -20,6 +23,7 @@ model Person {
   stageEvents    StageEvent[]
 
   @@unique([orgId, email])
+  @@unique([orgId, id])
 }
 
 /// One content request and the asset it produces (PRD §3). `code` is the AL-### id shown to people (D-029).
@@ -35,9 +39,9 @@ model Item {
   channel        String
   priority       String
   requesterId    String    @db.Uuid
-  requester      Person    @relation("requester", fields: [requesterId], references: [id], onDelete: NoAction)
+  requester      Person    @relation("requester", fields: [orgId, requesterId], references: [orgId, id], onDelete: NoAction)
   producerId     String?   @db.Uuid
-  producer       Person?   @relation("producer", fields: [producerId], references: [id], onDelete: NoAction)
+  producer       Person?   @relation("producer", fields: [orgId, producerId], references: [orgId, id], onDelete: NoAction)
   stage          String
   stageEnteredOn DateTime  @db.Date
   submittedOn    DateTime  @db.Date
@@ -51,6 +55,7 @@ model Item {
   stageEvents    StageEvent[]
 
   @@unique([orgId, code])
+  @@unique([orgId, id])
 }
 
 /// The brief behind an item (PRD §5). audience and keyMessage may be missing so an incomplete brief can be stored and
@@ -59,12 +64,14 @@ model Brief {
   id          String  @id @default(uuid()) @db.Uuid
   orgId       String  @db.Uuid
   org         Org     @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  itemId      String  @unique @db.Uuid
-  item        Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId      String  @unique @db.Uuid // one brief per item; the (orgId, itemId) pair below is what Prisma needs for the composite relation (D-074)
+  item        Item    @relation(fields: [orgId, itemId], references: [orgId, id], onDelete: Cascade)
   audience    String?
   keyMessage  String?
   mandatories String?
   references  String?
+
+  @@unique([orgId, itemId])
 }
 
 /// One pass through review (PRD §3, R7, R8). One reviewer per round (Decision for Shane #6).
@@ -74,10 +81,10 @@ model ReviewRound {
   orgId      String    @db.Uuid
   org        Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
   itemId     String    @db.Uuid
-  item       Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item       Item      @relation(fields: [orgId, itemId], references: [orgId, id], onDelete: Cascade)
   round      Int
   reviewerId String    @db.Uuid
-  reviewer   Person    @relation(fields: [reviewerId], references: [id], onDelete: NoAction)
+  reviewer   Person    @relation(fields: [orgId, reviewerId], references: [orgId, id], onDelete: NoAction)
   enteredOn  DateTime  @db.Date
   outcome    String?
   decidedOn  DateTime? @db.Date
@@ -94,11 +101,12 @@ model ReviewComment {
   orgId       String      @db.Uuid
   org         Org         @relation(fields: [orgId], references: [id], onDelete: Cascade)
   itemId      String      @db.Uuid
-  item        Item        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item        Item        @relation(fields: [orgId, itemId], references: [orgId, id], onDelete: Cascade)
   round       Int
+  // Left on (itemId, round): comment and round both hold a composite key to the same Item, so they share its org (D-075).
   reviewRound ReviewRound @relation(fields: [itemId, round], references: [itemId, round], onDelete: Cascade)
   reviewerId  String      @db.Uuid
-  reviewer    Person      @relation(fields: [reviewerId], references: [id], onDelete: NoAction)
+  reviewer    Person      @relation(fields: [orgId, reviewerId], references: [orgId, id], onDelete: NoAction)
   tag         String
   body        String
   createdAt   DateTime    @default(now()) @db.Timestamptz(6)
@@ -115,14 +123,14 @@ model StageEvent {
   orgId     String   @db.Uuid
   org       Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
   itemId    String   @db.Uuid
-  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item      Item     @relation(fields: [orgId, itemId], references: [orgId, id], onDelete: Cascade)
   seq       Int
   fromStage String?
   toStage   String
   on        DateTime @db.Date
   priority  String
   actorId   String   @db.Uuid
-  actor     Person   @relation(fields: [actorId], references: [id], onDelete: NoAction)
+  actor     Person   @relation(fields: [orgId, actorId], references: [orgId, id], onDelete: NoAction)
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([itemId, seq])
