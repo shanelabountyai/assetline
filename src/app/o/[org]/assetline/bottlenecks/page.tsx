@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { boardView, revisionChurn, type GroupRow } from '@/assetline/engine';
+import { boardView, DEFAULT_POLICY, revisionChurn, type GroupRow } from '@/assetline/engine';
 import { requireOrg } from '@/core/authz/guards';
 import { withOrg } from '@/core/db/rls';
 import { words } from '@/app/assetline/explain';
@@ -84,7 +84,7 @@ export default async function Bottlenecks({ params, searchParams }: { params: Pr
             </table>
           </div>
         )}
-        <p className="al-note">Open items with at least one round that ended in changes requested, most first, then by code. More than 2 revision rounds is flagged (revision limit, illustrative).</p>
+        <p className="al-note">Open items with at least one round that ended in changes requested, most first, then by code. More than {DEFAULT_POLICY.revisionLimit} revision rounds is flagged (revision limit, illustrative).</p>
       </section>
     </Frame>
   );

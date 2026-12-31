@@ -54,6 +54,20 @@ describe('brief-gap suggestion through the app', () => {
   });
 });
 
+describe('the fixture speaks only for the facts it was written for (D-100)', () => {
+  it('AL-102 missing something other than its key message gets the template, flag on', () => {
+    expect(briefGapFor('acme', 'AL-102', ['audience'], true)).toEqual({ source: 'template', text: 'Missing 1 of 7 fields: audience. Ask the requester: Who is it for?' });
+    expect(briefGapFor('acme', 'AL-102', ['audience', 'keyMessage'], true).source).toBe('template');
+  });
+  it('AL-107 with other comments than the two it describes gets the template, flag on', () => {
+    expect(commentSummaryFor('acme', 'AL-107', [], true)).toEqual({ source: 'template', text: 'No review comments.' });
+    expect(commentSummaryFor('acme', 'AL-107', [...AL107, { reviewer: 'Imani K.', tag: 'data' }], true).source).toBe('template');
+  });
+  it('comment order does not matter', () => {
+    expect(commentSummaryFor('acme', 'AL-107', [...AL107].reverse(), true).source).toBe('model');
+  });
+});
+
 describe('labels (PRD design rule 7)', () => {
   it('name the fake model and the template', () => {
     expect(SOURCE_LABEL).toEqual({ model: 'AI-assisted (fake model in demo)', summary: 'Template summary', suggestion: 'Template suggestion' });

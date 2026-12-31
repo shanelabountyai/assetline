@@ -19,10 +19,14 @@ export function StatusWord({ status, daysOver }: { status: SlaStatus; daysOver: 
   );
 }
 
-/** The as-of date the page reads at (D-049): `?asOf=` when valid, else today. Writes never use it. */
+/** How far from today's year `?asOf=` may be (D-099): the engines step day by day, so a year like 9998 ties up the server. */
+const AS_OF_YEARS = 5;
+const nearYear = (d: string, today: string) => Math.abs(Number(d.slice(0, 4)) - Number(today.slice(0, 4))) <= AS_OF_YEARS;
+
+/** The as-of date the page reads at (D-049): `?asOf=` when valid and within AS_OF_YEARS, else today. Writes never use it. */
 export function asOfFrom(q: Record<string, string | string[] | undefined>, today: string) {
   const v = q.asOf;
-  return isIsoDate(v) ? { asOf: v, today, chosen: true } : { asOf: today, today, chosen: false };
+  return isIsoDate(v) && nearYear(v, today) ? { asOf: v, today, chosen: true } : { asOf: today, today, chosen: false };
 }
 export type AsOf = ReturnType<typeof asOfFrom>;
 
