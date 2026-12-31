@@ -1,5 +1,22 @@
 # NEXT — assetline
 
+## 2026-12-30 — Independent pre-merge review of PR #9 (scheduled run, branch `phase-4`). **Needs Shane: `main` must be merged into `phase-4` first (two docs conflict).**
+
+PR #8 merged on 2026-12-30 (`1293e22`), so the "merge #8 first" steps below are done. `main` now conflicts with this branch in `NEXT.md` and `docs/assetline/DECISIONS.md` only (both sides added text at the same place). The review run was told to merge `main` in only if it was conflict-free, so it did not. **While the conflict stands, GitHub runs no CI on this pull request.**
+
+Reviewed `5ca67d2` with a fresh agent (diff, PR body, `CLAUDE.md`, PHASE-4-PLAN): **0 must-fix, 3 should-fix (2 fixed, 1 is the conflict), 5 nice.** Its own script gave the PRD's E1–E3 and churn J1 values. The assist has no provider SDK, key or network call.
+
+- **Fixed:** `?asOf=` more than 5 years from today reads as today; `9998-01-01` hung the page for over 120 s (D-099, `tests/assetline/as-of.test.ts`). The fake model's text is used only for the facts it was written for (D-100, 3 tests in `assist.test.ts`). The churn note reads the limit from the policy.
+- **Open, with options:** D-101 (reviewers grouped by name; the intake form's needed-by date has the same slow path on `main`; one sentence that inconsistent data could make false).
+- **Gate, `phase-4` with the fixes / trial merge with `main` in a throwaway clone, not pushed** (client from the D-022 stub, PostgreSQL 16): `lint` 0 / 0 · `typecheck` 0 / 0 · `npm test` 487 / 500 passed, 26 skipped in each · `build` 0 / 0 · engine tests 78 / 78 · Playwright 20 / 20 passed · `foundation:drift` clean / not run. `npm ci` exits 1 at `prisma generate` (403, D-022).
+- **Seen:** bottlenecks and item detail at 390 and 1280 px, before the fixes: no sideways scroll, axe 0 violations with the assist off.
+- **Not verified:** CI on this head (it cannot run, above); Postgres 17; the RLS enforce leg; a screen reader.
+- **You:** merge `main` into `phase-4`, keeping both sides of both files. These commands do it (tried on a clone):
+  `git fetch origin && git switch phase-4 && git pull`, then
+  `printf 'NEXT.md merge=union\ndocs/assetline/DECISIONS.md merge=union\n' >> .git/info/attributes`, then
+  `git merge --no-edit origin/main && git push`. Afterwards delete those two lines from `.git/info/attributes`.
+- **You:** when CI is green on that merge commit, merge PR #9 (it adds no migration).
+
 ## 2026-12-20 — Phase 4: bottleneck views and AI assist (unattended run, branch `phase-4`, draft PR → `main`)
 
 **No migration, no Prisma schema change, no new dependency** (D-093). Plan: `docs/assetline/PHASE-4-PLAN.md`; decisions
