@@ -19,21 +19,25 @@ export function StatusWord({ status, daysOver }: { status: SlaStatus; daysOver: 
   );
 }
 
-/** The as-of date the page reads at (D-049): `?asOf=` when valid, else today. Writes never use it. */
+/** How far from today's year `?asOf=` may be (D-099): the engines step day by day, so a year like 9998 ties up the server. */
+const AS_OF_YEARS = 5;
+const nearYear = (d: string, today: string) => Math.abs(Number(d.slice(0, 4)) - Number(today.slice(0, 4))) <= AS_OF_YEARS;
+
+/** The as-of date the page reads at (D-049): `?asOf=` when valid and within AS_OF_YEARS, else today. Writes never use it. */
 export function asOfFrom(q: Record<string, string | string[] | undefined>, today: string) {
   const v = q.asOf;
-  return isIsoDate(v) ? { asOf: v, today, chosen: true } : { asOf: today, today, chosen: false };
+  return isIsoDate(v) && nearYear(v, today) ? { asOf: v, today, chosen: true } : { asOf: today, today, chosen: false };
 }
 export type AsOf = ReturnType<typeof asOfFrom>;
 
 /** Keeps a chosen as-of date on links between assetline pages. */
 export const withAsOf = (href: string, a: AsOf) => (a.chosen ? `${href}?asOf=${a.asOf}` : href);
 
-const TABS = [['', 'Board'], ['new', 'New request']] as const;
+const TABS = [['', 'Board'], ['bottlenecks', 'Bottlenecks'], ['new', 'New request']] as const;
 
 /** The page frame: assetline tabs, the viewer's product role, the h1 and the as-of line. */
 export function Frame({ ctx, viewer, current, title, asOf, children }: {
-  ctx: OrgCtx; viewer: Viewer | null; current: '' | 'new' | 'item'; title: React.ReactNode; asOf?: AsOf; children: React.ReactNode;
+  ctx: OrgCtx; viewer: Viewer | null; current: '' | 'new' | 'item' | 'bottlenecks'; title: React.ReactNode; asOf?: AsOf; children: React.ReactNode;
 }) {
   const base = `/o/${ctx.slug}/assetline`;
   return (

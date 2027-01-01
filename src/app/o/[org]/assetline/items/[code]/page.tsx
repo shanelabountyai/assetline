@@ -7,6 +7,7 @@ import { requireOrg } from '@/core/authz/guards';
 import { withOrg } from '@/core/db/rls';
 import { ActionForm } from '@/core/ui/action-form';
 import { ageLine, countedDays, dayList, leadWord, shortDate, words } from '@/app/assetline/explain';
+import { briefGapFor, commentSummaryFor, SOURCE_LABEL } from '@/app/assetline/assist';
 import { readItem, readPeople, readViewer, type ItemDetail, type Viewer } from '@/app/assetline/store';
 import { today } from '@/app/assetline/writes';
 import { moveItem, updateBrief } from '../../actions';
@@ -41,6 +42,10 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const lead = leadTimeCheck(item.assetType, item.submittedOn, item.neededBy);
   const decided = item.rounds.filter((r) => r.outcome).map((r) => r.outcome as ReviewOutcome);
   const rounds = summarizeRounds(decided);
+  // The assist (PHASE-4-PLAN, D-085 to D-089): a summary of every round's comments and, while the brief is incomplete, what
+  // to ask the requester. The fake model's fixture text only when AI_ENABLED=1; otherwise the template. Neither sets anything.
+  const summary = commentSummaryFor(ctx.slug, item.code, item.rounds.flatMap((r) => r.comments));
+  const gap = complete.complete ? null : briefGapFor(ctx.slug, item.code, complete.missing);
 
   return (
     <Frame ctx={ctx} viewer={viewer} current="item" title={<>{item.code} · {item.title}</>} asOf={asOf}>
@@ -114,6 +119,11 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           <section aria-labelledby="rounds">
             <h2 id="rounds">Review rounds</h2>
             <p data-rounds>{rounds.reviewRounds} decided · {rounds.revisionRounds} revision {rounds.revisionRounds === 1 ? 'round' : 'rounds'} · first-pass approval {decided.length ? yesNo(rounds.firstPassApproval) : '—'}{rounds.excessRevisions ? ' · excess revisions' : ''}</p>
+            {item.rounds.length > 0 && (
+              <div className="al-assist" data-summary={summary.source}>
+                <p><span className="al-chip" data-source-label>{summary.source === 'model' ? SOURCE_LABEL.model : SOURCE_LABEL.summary}</span> <span data-summary-text>{summary.text}</span></p>
+              </div>
+            )}
             {item.rounds.length === 0 ? <p className="al-note">No review rounds yet.</p> : (
               <div className="al-scroll">
                 <table className="al-rows">
@@ -142,6 +152,13 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             <p data-completeness={complete.complete ? 'complete' : 'incomplete'}>
               <span className={`al-status al-s-${complete.complete ? 'complete' : 'incomplete'}`}>{complete.complete ? 'Complete' : 'Incomplete'}</span>, {complete.filled} of {complete.required} fields{complete.missing.length ? ` · missing ${complete.missing.map(words).join(', ')}` : ''}
             </p>
+            {gap && (
+              <div className="al-assist" data-suggestion={gap.source}>
+                <h3>Suggestion</h3>
+                <p><span className="al-chip" data-source-label>{gap.source === 'model' ? SOURCE_LABEL.model : SOURCE_LABEL.suggestion}</span> <span data-suggestion-text>{gap.text}</span></p>
+                <p className="al-note">A suggestion only: it changes nothing. A person fills in the brief.</p>
+              </div>
+            )}
             <dl className="al-facts">
               <dt>Requester</dt><dd>{item.requester.name}</dd>
               <dt>Producer</dt><dd>{item.producer?.name ?? '—'}</dd>

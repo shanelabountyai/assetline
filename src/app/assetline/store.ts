@@ -1,6 +1,6 @@
 import type { Tx } from '@/core/db/rls';
 import { withOrg } from '@/core/db/rls';
-import { STAGES, type AssetType, type OpenItem, type Priority, type Stage } from '@/assetline/engine';
+import { STAGES, type AssetType, type OpenItem, type Priority, type ReviewOutcome, type Stage } from '@/assetline/engine';
 
 // assetline store (PHASE-2-PLAN step 2.4). Reads facts and hands them to the Phase 1 engines; computes nothing itself
 // and stores nothing derived (D-032). Every read runs inside withOrg (RLS). Dates leave the database as YYYY-MM-DD
@@ -150,3 +150,20 @@ export async function readItem(tx: Tx, orgId: string, code: string) {
   };
 }
 export type ItemDetail = NonNullable<Awaited<ReturnType<typeof readItem>>>;
+
+// ---- Phase 4 reads (PHASE-4-PLAN step 4.4). Facts only; the bottleneck page hands them to the engines.
+
+export interface ChurnFacts { code: string; title: string; stage: Stage; outcomes: ReviewOutcome[] }
+
+/** Open items (in one of the four stages) with their decided review outcomes in round order; open rounds are left out (R8). */
+export async function readChurn(tx: Tx, orgId: string): Promise<ChurnFacts[]> {
+  const rows = await tx.item.findMany({
+    where: { orgId, stage: { in: [...STAGES] } },
+    orderBy: { code: 'asc' },
+    select: { code: true, title: true, stage: true, reviewRounds: { where: { outcome: { not: null } }, orderBy: { round: 'asc' }, select: { outcome: true } } },
+  });
+  return rows.map((r) => {
+    if (!isStage(r.stage)) throw new Error(`${r.code}: unexpected stage ${r.stage}`);
+    return { code: r.code, title: r.title, stage: r.stage, outcomes: r.reviewRounds.map((x) => x.outcome as ReviewOutcome) };
+  });
+}

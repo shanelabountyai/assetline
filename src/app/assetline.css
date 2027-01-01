@@ -95,3 +95,8 @@ time { font-variant-numeric: tabular-nums; }
 .al-moves form:last-child { margin-bottom: 0; }
 .al-days { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .al-days li { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-variant-numeric: tabular-nums; }
+
+/* Phase 4 (PHASE-4-PLAN design brief): the assist's labelled text. */
+.al-assist { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; margin: 8px 0 12px; }
+.al-assist h3 { margin: 0 0 4px; font-size: 1rem; }
+.al-assist p { margin: 4px 0; }

@@ -9,7 +9,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Golden = {
   asOfBoard: string;
-  E: { items: { id: string }[]; itemExpect: Record<string, { age: number; status: string; daysOver: number }>; E4_totals: { open: number; breached: number; dueToday: number; onTrack: number } };
+  E: {
+    items: { id: string }[]; itemExpect: Record<string, { age: number; status: string; daysOver: number }>; E4_totals: { open: number; breached: number; dueToday: number; onTrack: number };
+    E1_stages: Record<string, { items: number; breached: number; dueToday: number; daysOver: number; totalAge: number }>; E2_order: string[]; E3_reviewers: { key: string; daysOver: number }[];
+  };
 };
 const G = JSON.parse(readFileSync('src/assetline/fixtures/golden.json', 'utf8')) as Golden;
 const BOARD = `/o/acme/assetline?asOf=${G.asOfBoard}`;
@@ -85,13 +88,55 @@ test('intake: live completeness and lead time, submit as the ops lead, then canc
   await expect(page.getByRole('region', { name: 'Moves' })).toContainText('No move is open to you');
 });
 
+// PHASE-4-PLAN step 4.7 (D-083 to D-089). Table values are golden E1–E3; the texts are the plan's L2 and L4, derived by hand.
+// The e2e server runs with AI_ENABLED unset, so the assist is off and the template texts show (D-085).
+test('bottlenecks at 2027-01-14: the top sentence, golden E1–E3 in R11 order, and the churn list', async ({ page }) => {
+  await signIn(page, 'member@acme.demo.test');
+  await page.goto(`/o/acme/assetline/bottlenecks?asOf=${G.asOfBoard}`);
+  await expect(page.locator('[data-top-stage]')).toHaveText('Top bottleneck: review, 3 business days over SLA.');
+  const stages = page.locator('tr[data-group="stage"]');
+  await expect(stages).toHaveCount(4);
+  for (const [i, key] of G.E.E2_order.entries()) {
+    const row = stages.nth(i);
+    await expect(row).toHaveAttribute('data-key', key);
+    const e = G.E.E1_stages[key]!;
+    await expect(row.locator('[data-rank]')).toHaveText(String(i + 1));
+    await expect(row.locator('[data-days-over]')).toHaveText(String(e.daysOver));
+    await expect(row.locator('[data-breached]')).toHaveText(String(e.breached));
+    await expect(row.locator('[data-total-age]')).toHaveText(String(e.totalAge));
+  }
+  const reviewers = page.locator('tr[data-group="reviewer"]');
+  await expect(reviewers).toHaveCount(G.E.E3_reviewers.length);
+  await expect(reviewers.first()).toHaveAttribute('data-key', G.E.E3_reviewers[0]!.key);
+  await expect(page.locator('[data-top-reviewer]')).toHaveText(`Top reviewer bottleneck: ${G.E.E3_reviewers[0]!.key}, ${G.E.E3_reviewers[0]!.daysOver} business days over SLA.`);
+  await expect(page.locator('tr[data-churn]')).toHaveCount(1);
+  await expect(page.locator('tr[data-churn="AL-107"] [data-revisions]')).toHaveText('1');
+  await page.getByRole('link', { name: 'AL-107' }).click();
+  await expect(page).toHaveURL(/\/items\/AL-107\?asOf=2027-01-14$/);
+});
+
+test('item detail labels the assist: template summary on AL-107, template suggestion on AL-102 (flag off)', async ({ page }) => {
+  await signIn(page, 'member@acme.demo.test');
+  await page.goto(`/o/acme/assetline/items/AL-107?asOf=${G.asOfBoard}`);
+  await expect(page.locator('[data-summary]')).toHaveAttribute('data-summary', 'template');
+  await expect(page.locator('[data-summary] [data-source-label]')).toHaveText('Template summary');
+  await expect(page.locator('[data-summary-text]')).toHaveText('2 comments from 1 reviewer: copy 1, legal 1.');
+  await expect(page.locator('[data-suggestion]')).toHaveCount(0);
+  await page.goto(`/o/acme/assetline/items/AL-102?asOf=${G.asOfBoard}`);
+  await expect(page.locator('[data-suggestion] [data-source-label]')).toHaveText('Template suggestion');
+  await expect(page.locator('[data-suggestion-text]')).toHaveText('Missing 1 of 7 fields: key message. Ask the requester: What one thing should they take away?');
+});
+
 test.describe('390 px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`board, intake and item detail at 390 px, ${colorScheme}: no sideways scroll, axe scan`, async ({ page }, info) => {
+    test(`board, intake, item detail and bottlenecks at 390 px, ${colorScheme}: no sideways scroll, axe scan`, async ({ page }, info) => {
       await signIn(page, 'owner@acme.demo.test');
       await page.emulateMedia({ colorScheme });
-      for (const [name, path] of [['board', BOARD], ['intake', '/o/acme/assetline/new'], ['item', `/o/acme/assetline/items/AL-107?asOf=${G.asOfBoard}`]] as const) {
+      for (const [name, path] of [
+        ['board', BOARD], ['intake', '/o/acme/assetline/new'], ['item', `/o/acme/assetline/items/AL-107?asOf=${G.asOfBoard}`],
+        ['bottlenecks', `/o/acme/assetline/bottlenecks?asOf=${G.asOfBoard}`], ['item-gap', `/o/acme/assetline/items/AL-102?asOf=${G.asOfBoard}`],
+      ] as const) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name}: page width`).toBeLessThanOrEqual(390);

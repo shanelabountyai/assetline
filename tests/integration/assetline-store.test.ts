@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { boardView, type OpenItem } from '@/assetline/engine';
-import { readBoard, readBoardPage, readItem, readPeople, readViewer } from '@/app/assetline/store';
+import { boardView, revisionChurn, type OpenItem } from '@/assetline/engine';
+import { readBoard, readBoardPage, readChurn, readItem, readPeople, readViewer } from '@/app/assetline/store';
 import { withOrg } from '@/core/db/rls';
 import { dbSystem as db } from '@/core/db/system'; // fixtures run as the owner role (RLS enforce leg)
 import { DEMO_ORG, seedAssetline } from '../../scripts/assetline/seed';
@@ -10,7 +10,10 @@ import { resetAuthTables } from '../helpers/auth';
 // PHASE-3-PLAN step 3.2 (D-047). Expected board values come only from golden.json E (PRD §7, derived by hand).
 const G = JSON.parse(readFileSync('src/assetline/fixtures/golden.json', 'utf8')) as {
   asOfBoard: string;
-  E: { items: OpenItem[]; itemExpect: Record<string, { age: number; status: string; daysOver: number }>; E4_totals: object };
+  E: {
+    items: OpenItem[]; itemExpect: Record<string, { age: number; status: string; daysOver: number }>; E4_totals: object;
+    E1_stages: Record<string, object>; E2_order: string[]; E2_top: string; E3_reviewers: object[];
+  };
 };
 
 beforeEach(resetAuthTables);
@@ -57,5 +60,40 @@ describe('assetline store reads (Phase 3)', () => {
     expect(await withOrg({ orgId: a.id }, (tx) => readViewer(tx, a.id, 'ANA@example.test'))).toMatchObject({ name: 'Ana', role: 'ops_lead' });
     expect(await withOrg({ orgId: a.id }, (tx) => readViewer(tx, a.id, 'bo@example.test'))).toBeNull();
     expect((await withOrg({ orgId: b.id }, (tx) => readPeople(tx, b.id))).map((p) => p.name)).toEqual(['Bo']);
+  });
+});
+
+// PHASE-4-PLAN L1 and J5 (D-083, D-084): the bottleneck view's inputs read through the store. Expected table values are
+// golden E1–E3 (PRD §7, by hand); J5 was derived by hand in the plan.
+describe('assetline store reads (Phase 4)', () => {
+  it('L1 the stage and reviewer tables at 2027-01-14 reproduce golden E1 to E3', async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf(DEMO_ORG);
+    const view = boardView(await withOrg({ orgId }, (tx) => readBoard(tx, orgId)), G.asOfBoard);
+    expect(view.stages.map((r) => r.key)).toEqual(G.E.E2_order);
+    for (const r of view.stages) expect({ items: r.items, breached: r.breached, dueToday: r.dueToday, daysOver: r.daysOver, totalAge: r.totalAge }, r.key).toEqual(G.E.E1_stages[r.key]);
+    expect(view.topStage).toBe(G.E.E2_top);
+    expect(view.reviewers).toEqual(G.E.E3_reviewers);
+    expect(view.topReviewer).toBe('Imani K.');
+  });
+
+  it('J5 the churn list on the seed: AL-107 only (round 1 changes requested; the open round 2 does not count)', async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf(DEMO_ORG);
+    const facts = await withOrg({ orgId }, (tx) => readChurn(tx, orgId));
+    expect(facts.map((f) => f.code)).toEqual(['AL-101', 'AL-102', 'AL-103', 'AL-104', 'AL-105', 'AL-106', 'AL-107', 'AL-108', 'AL-109']);
+    expect(facts.find((f) => f.code === 'AL-107')).toEqual({ code: 'AL-107', title: 'Feature highlight carousel', stage: 'review', outcomes: ['changes_requested'] });
+    expect(revisionChurn(facts.map((f) => ({ id: f.code, outcomes: f.outcomes })))).toEqual([
+      { id: 'AL-107', reviewRounds: 1, revisionRounds: 1, firstPassApproval: false, excessRevisions: false },
+    ]);
+  });
+
+  it('readChurn leaves out closed items and another org’s items', async () => {
+    await seedAssetline();
+    const orgId = await orgIdOf(DEMO_ORG);
+    await db.item.update({ where: { orgId_code: { orgId, code: 'AL-107' } }, data: { stage: 'cancelled' } }); // a fixture edit of Item only
+    expect((await withOrg({ orgId }, (tx) => readChurn(tx, orgId))).map((f) => f.code)).not.toContain('AL-107');
+    const other = await db.org.create({ data: { slug: 'other', name: 'Other' } });
+    expect(await withOrg({ orgId: other.id }, (tx) => readChurn(tx, other.id))).toEqual([]);
   });
 });

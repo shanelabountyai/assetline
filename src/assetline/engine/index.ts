@@ -6,3 +6,5 @@ export * from './review.ts';
 export * from './bottleneck.ts';
 export * from './summary.ts';
 export * from './transitions.ts';
+export * from './churn.ts';
+export * from './briefgap.ts';
